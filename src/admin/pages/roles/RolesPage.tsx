@@ -518,11 +518,12 @@ export const RolesPage: React.FC = () => {
 
             <button
               type="button"
-              className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] hover:border-purple-400 flex items-center gap-1.5 transition-colors"
-              onClick={() => setToast('Exporting roles and permission schema CSV...')}
+              disabled
+              title="Not available yet"
+              className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Export</span>
+              <span className="hidden sm:inline">Not available yet</span>
             </button>
           </div>
         </div>
@@ -645,42 +646,13 @@ export const RolesPage: React.FC = () => {
                           <div className="absolute right-3 top-10 z-30 w-44 rounded-xl border border-[var(--line)] bg-[var(--panel)] py-1 shadow-2xl text-left text-xs">
                             <button
                               type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleOpenEdit(role);
-                              }}
-                              className="w-full px-3 py-2 text-left text-[var(--text)] hover:bg-[var(--panel-soft)] flex items-center gap-2"
+                              disabled
+                              title="Not available yet"
+                              className="w-full px-3 py-2 text-left text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-2"
                             >
-                              <Edit className="w-3.5 h-3.5 text-purple-500" />
-                              <span>Edit Role</span>
+                              <Edit className="w-3.5 h-3.5" />
+                              <span>Not available yet</span>
                             </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setToast(`Permissions duplicated from "${role.name}"`);
-                                setActionMenuOpenId(null);
-                              }}
-                              className="w-full px-3 py-2 text-left text-[var(--text)] hover:bg-[var(--panel-soft)] flex items-center gap-2"
-                            >
-                              <Copy className="w-3.5 h-3.5 text-blue-500" />
-                              <span>Duplicate Role</span>
-                            </button>
-                            {role.type === 'custom' && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setRoles((prev) => prev.filter((r) => r.id !== role.id));
-                                  setToast(`Role "${role.name}" deleted.`);
-                                  setActionMenuOpenId(null);
-                                }}
-                                className="w-full px-3 py-2 text-left text-rose-500 hover:bg-rose-500/10 flex items-center gap-2"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                                <span>Delete Role</span>
-                              </button>
-                            )}
                           </div>
                         )}
                       </td>
@@ -946,11 +918,12 @@ export const RolesPage: React.FC = () => {
             </p>
             <button
               type="button"
-              onClick={() => setIsCreateRoleOpen(true)}
-              className="px-3.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all mt-1"
+              disabled
+              title="Not available yet"
+              className="px-3.5 py-1.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-[var(--muted-soft)] opacity-50 cursor-not-allowed text-xs font-semibold inline-flex items-center gap-1.5 mt-1"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Create Custom Role</span>
+              <span>Not available yet</span>
             </button>
           </div>
           {/* Stylized 3D Cube Icon graphic */}
@@ -1175,11 +1148,10 @@ export const RolesPage: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setIsManagePermissionsOpen(false);
-                  setToast('Permission definitions successfully synced.');
                 }}
                 className="px-4 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs shadow-sm transition-all"
               >
-                Close & Sync
+                Close
               </button>
             </div>
           </div>

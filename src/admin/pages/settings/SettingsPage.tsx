@@ -48,6 +48,8 @@ import {
   Layers,
 } from 'lucide-react';
 import { adminClient } from '../../api/adminClient';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { useAuth } from '../../../context/AuthContext';
 
 // ─── Interfaces ───────────────────────────────────────────────────────────────
 
@@ -192,21 +194,25 @@ interface ToggleSwitchProps {
 }
 
 const ToggleSwitch: React.FC<ToggleSwitchProps> = ({ checked, onChange, disabled }) => {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'super_admin';
+  const isDisabled = Boolean(disabled || !isSuperAdmin);
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
-      disabled={disabled}
+      disabled={isDisabled}
+      title={!isSuperAdmin ? 'Super Admin required to modify settings' : undefined}
       onClick={(e) => {
         e.stopPropagation();
-        onChange(!checked);
+        if (!isDisabled) onChange(!checked);
       }}
-      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-all duration-200 ease-in-out focus:outline-none ${
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-all duration-200 ease-in-out focus:outline-none ${
         checked
           ? 'bg-purple-600 shadow-sm shadow-purple-500/40 ring-1 ring-purple-400/40'
           : 'bg-[var(--panel-soft)] border border-[var(--line)]'
-      } ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:scale-105 active:scale-95'}`}
+      } ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:scale-105 active:scale-95'}`}
     >
       <span
         className={`pointer-events-none inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
@@ -232,12 +238,15 @@ interface EditModalState {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export const SettingsPage: React.FC = () => {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'super_admin';
   const [kpis, setKpis] = useState<ISettingsKPIs>(EMPTY_KPIS);
   const [settings, setSettings] = useState<ISettingsData>(EMPTY_SETTINGS);
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [editModal, setEditModal] = useState<EditModalState | null>(null);
   const [modalValue, setModalValue] = useState<any>('');
+  const [confirmMaintenance, setConfirmMaintenance] = useState<boolean | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'general' | 'security' | 'notifications' | 'retention' | 'api' | 'system' | 'backup'>('all');
 
@@ -426,12 +435,12 @@ export const SettingsPage: React.FC = () => {
           {/* Reset Defaults */}
           <button
             type="button"
-            onClick={handleResetDefaults}
-            title="Reset settings to enterprise defaults"
-            className="h-8 px-2.5 rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] hover:bg-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] text-xs font-medium flex items-center gap-1.5 transition-colors"
+            disabled
+            title="Not available yet"
+            className="h-8 px-2.5 rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted-soft)] opacity-50 cursor-not-allowed text-xs font-medium flex items-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Reset Defaults</span>
+            <span className="hidden sm:inline">Not available yet</span>
           </button>
 
           {/* Export JSON */}
@@ -1435,9 +1444,7 @@ export const SettingsPage: React.FC = () => {
                   </div>
                   <ToggleSwitch
                     checked={settings.systemPreferences.enableMaintenanceMode}
-                    onChange={(val) =>
-                      patchSetting('systemPreferences', { enableMaintenanceMode: val }, 'Maintenance mode updated')
-                    }
+                    onChange={(val) => setConfirmMaintenance(val)}
                   />
                 </div>
 
@@ -1551,30 +1558,20 @@ export const SettingsPage: React.FC = () => {
                 </div>
 
                 {/* Backup Size */}
-                <button
-                  type="button"
-                  onClick={() => setToast(`Snapshot storage footprint: ${settings.backupRecovery.backupSize}`)}
-                  className="w-full py-2 flex items-center justify-between text-left hover:bg-[var(--panel-soft)]/50 px-1 rounded transition-colors group"
-                >
+                <div className="w-full py-2 flex items-center justify-between px-1 rounded">
                   <span className="font-medium text-[var(--text)]">Backup Size</span>
-                  <div className="flex items-center gap-1 font-mono text-[11px] text-[var(--muted)] group-hover:text-purple-400">
+                  <div className="flex items-center gap-1 font-mono text-[11px] text-[var(--muted)]">
                     <span>{settings.backupRecovery.backupSize}</span>
-                    <ChevronRight className="w-3 h-3 text-[var(--muted-soft)]" />
                   </div>
-                </button>
+                </div>
 
                 {/* Restore Point */}
-                <button
-                  type="button"
-                  onClick={() => setToast(`Latest point-in-time recovery image: ${settings.backupRecovery.restorePoint}`)}
-                  className="w-full py-2 flex items-center justify-between text-left hover:bg-[var(--panel-soft)]/50 px-1 rounded transition-colors group"
-                >
+                <div className="w-full py-2 flex items-center justify-between px-1 rounded">
                   <span className="font-medium text-[var(--text)]">Restore Point</span>
-                  <div className="flex items-center gap-1 font-mono text-[11px] text-[var(--muted)] group-hover:text-purple-400">
+                  <div className="flex items-center gap-1 font-mono text-[11px] text-[var(--muted)]">
                     <span>{settings.backupRecovery.restorePoint}</span>
-                    <ChevronRight className="w-3 h-3 text-[var(--muted-soft)]" />
                   </div>
-                </button>
+                </div>
               </div>
             </div>
 
@@ -1648,11 +1645,11 @@ export const SettingsPage: React.FC = () => {
           <div className="pt-1">
             <button
               type="button"
-              onClick={() => setToast('Point-in-time recovery test status: Healthy')}
-              className="text-[11px] font-semibold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1"
+              disabled
+              title="Not available yet"
+              className="text-[11px] font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1"
             >
-              <span>Verify Snapshot Health</span>
-              <ChevronRight className="w-3 h-3" />
+              <span>Not available yet</span>
             </button>
           </div>
         </div>
@@ -1721,7 +1718,7 @@ export const SettingsPage: React.FC = () => {
               >
                 {editModal.type === 'info' ? 'Close' : 'Cancel'}
               </button>
-              {editModal.type !== 'info' && (
+              {editModal.type !== 'info' && isSuperAdmin && (
                 <button
                   type="button"
                   onClick={handleSaveModal}
@@ -1734,6 +1731,26 @@ export const SettingsPage: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {confirmMaintenance !== null && (
+        <ConfirmDialog
+          open
+          title={confirmMaintenance ? 'Enable Maintenance Mode' : 'Disable Maintenance Mode'}
+          message={
+            confirmMaintenance
+              ? 'Enabling maintenance mode restricts non-admin access across BreachRadar. Continue?'
+              : 'Disable maintenance mode and restore normal platform access?'
+          }
+          confirmLabel={confirmMaintenance ? 'Enable Maintenance' : 'Disable Maintenance'}
+          danger={confirmMaintenance}
+          onConfirm={async () => {
+            const nextVal = confirmMaintenance;
+            setConfirmMaintenance(null);
+            await patchSetting('systemPreferences', { enableMaintenanceMode: nextVal }, 'Maintenance mode updated');
+          }}
+          onCancel={() => setConfirmMaintenance(null)}
+        />
       )}
 
       {/* ─── 6. TOAST NOTIFICATION ──────────────────────────────────────────── */}

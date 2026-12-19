@@ -52,6 +52,7 @@ export interface IThreatAlert {
   subtitle: string;
   severity: 'critical' | 'high' | 'medium' | 'low';
   source: string;
+  sourceType?: 'Alert' | 'MonitoringAlert' | 'IntelFinding';
   asset: string;
   status: 'open' | 'investigating' | 'in_progress' | 'resolved';
   detectedAt: string;
@@ -191,15 +192,24 @@ export const ThreatsAlertsPage: React.FC = () => {
     });
   }, [recentAlerts, severityFilter, statusFilter, sourceFilter, searchQuery]);
 
-  // Update Alert Status
-  const handleUpdateStatus = (alertId: string, newStatus: IThreatAlert['status']) => {
-    setRecentAlerts((prev) =>
-      prev.map((a) => (a.id === alertId ? { ...a, status: newStatus } : a))
-    );
-    if (selectedAlert && selectedAlert.id === alertId) {
-      setSelectedAlert({ ...selectedAlert, status: newStatus });
+  // Update Alert Status (real PATCH to backend)
+  const handleUpdateStatus = async (alertId: string, newStatus: IThreatAlert['status']) => {
+    try {
+      const targetRow = recentAlerts.find((a) => a.id === alertId) || selectedAlert;
+      await adminClient.patch(`/monitoring/alerts/${alertId}`, {
+        status: newStatus === 'in_progress' ? 'investigating' : newStatus,
+        sourceType: targetRow?.sourceType || 'Alert',
+      });
+      setRecentAlerts((prev) =>
+        prev.map((a) => (a.id === alertId ? { ...a, status: newStatus } : a))
+      );
+      if (selectedAlert && selectedAlert.id === alertId) {
+        setSelectedAlert({ ...selectedAlert, status: newStatus });
+      }
+      showToast(`Alert status updated to "${newStatus.replace('_', ' ')}"`);
+    } catch (err: any) {
+      showToast(err?.response?.data?.error?.message || 'Failed to update alert status');
     }
-    showToast(`Alert status updated to "${newStatus.replace('_', ' ')}"`);
   };
 
   // Severity pill
@@ -409,8 +419,9 @@ export const ThreatsAlertsPage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => showToast('Opening graph configuration')}
-                className="w-7 h-7 rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] flex items-center justify-center transition-colors"
+                disabled
+                title="Not available yet"
+                className="w-7 h-7 rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center justify-center"
               >
                 <MoreHorizontal className="w-3.5 h-3.5" />
               </button>
@@ -639,24 +650,30 @@ export const ThreatsAlertsPage: React.FC = () => {
               <option value="API Gateway">API Gateway</option>
             </select>
 
-            {/* More Filters Button */}
+            {/* Reset Filters Button */}
             <button
               type="button"
-              onClick={() => showToast('Advanced rule filters applied')}
+              onClick={() => {
+                setSearchQuery('');
+                setSeverityFilter('all');
+                setStatusFilter('all');
+                setSourceFilter('all');
+              }}
               className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-400 text-xs text-[var(--text)] inline-flex items-center gap-1.5 transition-colors"
             >
               <SlidersHorizontal className="w-3 h-3 text-[var(--muted)]" />
-              <span>Filters</span>
+              <span>Reset</span>
             </button>
 
             {/* Export Button */}
             <button
               type="button"
-              onClick={() => showToast('Exporting threat alerts report...')}
-              className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-400 text-xs text-[var(--text)] inline-flex items-center gap-1.5 transition-colors"
+              disabled
+              title="Not available yet"
+              className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--muted-soft)] opacity-50 cursor-not-allowed inline-flex items-center gap-1.5"
             >
-              <Download className="w-3 h-3 text-[var(--muted)]" />
-              <span>Export</span>
+              <Download className="w-3 h-3" />
+              <span>Not available yet</span>
             </button>
           </div>
         </div>
@@ -835,10 +852,11 @@ export const ThreatsAlertsPage: React.FC = () => {
               <h4 className="font-bold text-xs sm:text-sm text-[var(--text)]">Top Affected Assets</h4>
               <button
                 type="button"
-                onClick={() => showToast('Opening assets view')}
-                className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+                disabled
+                title="Not available yet"
+                className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -872,10 +890,11 @@ export const ThreatsAlertsPage: React.FC = () => {
               <h4 className="font-bold text-xs sm:text-sm text-[var(--text)]">Top Threat Sources</h4>
               <button
                 type="button"
-                onClick={() => showToast('Opening sources view')}
-                className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+                disabled
+                title="Not available yet"
+                className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -947,26 +966,28 @@ export const ThreatsAlertsPage: React.FC = () => {
       {/* ─── 5. ROW 5: QUICK ACTIONS (5 HORIZONTAL CARDS) ───────────────────── */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {/* Action 1: Create Alert Rule */}
-        <div
-          onClick={() => showToast('Opening Detection Rule Builder')}
-          className="bg-[var(--panel)] border border-[var(--line)] hover:border-purple-500/50 rounded-xl p-3 shadow-sm dark:shadow-lg cursor-pointer group transition-all"
+        <button
+          type="button"
+          disabled
+          title="Not available yet"
+          className="bg-[var(--panel)] border border-[var(--line)] rounded-xl p-3 shadow-sm opacity-50 cursor-not-allowed text-left"
         >
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <div className="w-7 h-7 rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center shrink-0">
               <Plus className="w-4 h-4" />
             </div>
             <div>
-              <span className="font-bold text-xs text-[var(--text)] block group-hover:text-purple-400 transition-colors">
+              <span className="font-bold text-xs text-[var(--text)] block">
                 Create Alert Rule
               </span>
-              <span className="text-[10px] text-[var(--muted)] block">Define custom detection rules</span>
+              <span className="text-[10px] text-[var(--muted)] block">Not available yet</span>
             </div>
           </div>
-        </div>
+        </button>
 
         {/* Action 2: View All Alerts */}
         <div
-          onClick={() => showToast('Opening security events log')}
+          onClick={() => navigate('/admin/monitoring')}
           className="bg-[var(--panel)] border border-[var(--line)] hover:border-blue-500/50 rounded-xl p-3 shadow-sm dark:shadow-lg cursor-pointer group transition-all"
         >
           <div className="flex items-center gap-2">
@@ -975,34 +996,36 @@ export const ThreatsAlertsPage: React.FC = () => {
             </div>
             <div>
               <span className="font-bold text-xs text-[var(--text)] block group-hover:text-blue-400 transition-colors">
-                View All Alerts
+                Monitor Dashboard
               </span>
-              <span className="text-[10px] text-[var(--muted)] block">Browse all security events</span>
+              <span className="text-[10px] text-[var(--muted)] block">Browse live alert telemetry</span>
             </div>
           </div>
         </div>
 
         {/* Action 3: Incident Response */}
-        <div
-          onClick={() => showToast('Opening Incident Response playbooks')}
-          className="bg-[var(--panel)] border border-[var(--line)] hover:border-rose-500/50 rounded-xl p-3 shadow-sm dark:shadow-lg cursor-pointer group transition-all"
+        <button
+          type="button"
+          disabled
+          title="Not available yet"
+          className="bg-[var(--panel)] border border-[var(--line)] rounded-xl p-3 shadow-sm opacity-50 cursor-not-allowed text-left"
         >
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <div className="w-7 h-7 rounded-lg bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center shrink-0">
               <Flame className="w-4 h-4" />
             </div>
             <div>
-              <span className="font-bold text-xs text-[var(--text)] block group-hover:text-rose-400 transition-colors">
+              <span className="font-bold text-xs text-[var(--text)] block">
                 Incident Response
               </span>
-              <span className="text-[10px] text-[var(--muted)] block">Manage response workflow</span>
+              <span className="text-[10px] text-[var(--muted)] block">Not available yet</span>
             </div>
           </div>
-        </div>
+        </button>
 
         {/* Action 4: Threat Investigation */}
         <div
-          onClick={() => showToast('Starting Threat Hunt workspace')}
+          onClick={() => navigate('/admin/osint')}
           className="bg-[var(--panel)] border border-[var(--line)] hover:border-amber-500/50 rounded-xl p-3 shadow-sm dark:shadow-lg cursor-pointer group transition-all"
         >
           <div className="flex items-center gap-2">
@@ -1013,14 +1036,14 @@ export const ThreatsAlertsPage: React.FC = () => {
               <span className="font-bold text-xs text-[var(--text)] block group-hover:text-amber-400 transition-colors">
                 Threat Investigation
               </span>
-              <span className="text-[10px] text-[var(--muted)] block">Investigate potential threats</span>
+              <span className="text-[10px] text-[var(--muted)] block">Open OSINT investigation hub</span>
             </div>
           </div>
         </div>
 
         {/* Action 5: Integrations */}
         <div
-          onClick={() => showToast('Opening SIEM / EDR integrations')}
+          onClick={() => navigate('/admin/integrations')}
           className="bg-[var(--panel)] border border-[var(--line)] hover:border-emerald-500/50 rounded-xl p-3 shadow-sm dark:shadow-lg cursor-pointer group transition-all"
         >
           <div className="flex items-center gap-2">
@@ -1031,7 +1054,7 @@ export const ThreatsAlertsPage: React.FC = () => {
               <span className="font-bold text-xs text-[var(--text)] block group-hover:text-emerald-400 transition-colors">
                 Integrations
               </span>
-              <span className="text-[10px] text-[var(--muted)] block">Manage SIEM connectors</span>
+              <span className="text-[10px] text-[var(--muted)] block">View webhook & Slack channels</span>
             </div>
           </div>
         </div>
@@ -1091,8 +1114,8 @@ export const ThreatsAlertsPage: React.FC = () => {
                   type="button"
                   onClick={() => handleUpdateStatus(selectedAlert.id, 'open')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${selectedAlert.status === 'open'
-                      ? 'bg-blue-500/20 text-blue-500 border-blue-500'
-                      : 'bg-[var(--panel-soft)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)]'
+                    ? 'bg-blue-500/20 text-blue-500 border-blue-500'
+                    : 'bg-[var(--panel-soft)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)]'
                     }`}
                 >
                   Open
@@ -1101,8 +1124,8 @@ export const ThreatsAlertsPage: React.FC = () => {
                   type="button"
                   onClick={() => handleUpdateStatus(selectedAlert.id, 'investigating')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${selectedAlert.status === 'investigating'
-                      ? 'bg-amber-500/20 text-amber-500 border-amber-500'
-                      : 'bg-[var(--panel-soft)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)]'
+                    ? 'bg-amber-500/20 text-amber-500 border-amber-500'
+                    : 'bg-[var(--panel-soft)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)]'
                     }`}
                 >
                   Investigating
@@ -1111,8 +1134,8 @@ export const ThreatsAlertsPage: React.FC = () => {
                   type="button"
                   onClick={() => handleUpdateStatus(selectedAlert.id, 'in_progress')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${selectedAlert.status === 'in_progress'
-                      ? 'bg-purple-500/20 text-purple-400 border-purple-500'
-                      : 'bg-[var(--panel-soft)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)]'
+                    ? 'bg-purple-500/20 text-purple-400 border-purple-500'
+                    : 'bg-[var(--panel-soft)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)]'
                     }`}
                 >
                   In Progress
@@ -1121,8 +1144,8 @@ export const ThreatsAlertsPage: React.FC = () => {
                   type="button"
                   onClick={() => handleUpdateStatus(selectedAlert.id, 'resolved')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${selectedAlert.status === 'resolved'
-                      ? 'bg-emerald-500/20 text-emerald-500 border-emerald-500'
-                      : 'bg-[var(--panel-soft)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)]'
+                    ? 'bg-emerald-500/20 text-emerald-500 border-emerald-500'
+                    : 'bg-[var(--panel-soft)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)]'
                     }`}
                 >
                   Resolved

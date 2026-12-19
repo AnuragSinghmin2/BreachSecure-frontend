@@ -29,6 +29,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { adminClient } from '../../api/adminClient';
+import { useAuth } from '../../../context/AuthContext';
 
 // ─── Interfaces ───────────────────────────────────────────────────────────────
 
@@ -96,6 +97,8 @@ const AVAILABLE_PALETTE_FEATURES = [
 ];
 
 export const BillingPlansPage: React.FC = () => {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'super_admin';
   const [activeTab, setActiveTab] = useState<'plans' | 'gateways' | 'settings' | 'invoices' | 'coupons'>('plans');
   const [kpis, setKpis] = useState(EMPTY_KPIS);
   const [plans, setPlans] = useState<ISubscriptionPlan[]>([]);
@@ -394,11 +397,10 @@ export const BillingPlansPage: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id as any)}
-              className={`pb-1 transition-colors relative whitespace-nowrap ${
-                isActive
-                  ? 'text-purple-600 dark:text-purple-400 font-bold'
-                  : 'text-[var(--muted)] hover:text-[var(--text)]'
-              }`}
+              className={`pb-1 transition-colors relative whitespace-nowrap ${isActive
+                ? 'text-purple-600 dark:text-purple-400 font-bold'
+                : 'text-[var(--muted)] hover:text-[var(--text)]'
+                }`}
             >
               {tab.label}
               {isActive && (
@@ -431,14 +433,16 @@ export const BillingPlansPage: React.FC = () => {
                   <option value="inactive">Inactive</option>
                 </select>
 
-                <button
-                  type="button"
-                  onClick={handleResetForm}
-                  className="h-8 px-3 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 text-white font-bold text-xs shadow-sm flex items-center gap-1 transition-all"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Create New Plan</span>
-                </button>
+                {isSuperAdmin && (
+                  <button
+                    type="button"
+                    onClick={handleResetForm}
+                    className="h-8 px-3 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 text-white font-bold text-xs shadow-sm flex items-center gap-1 transition-all"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Create New Plan</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -509,18 +513,21 @@ export const BillingPlansPage: React.FC = () => {
                       {/* Actions */}
                       <td className="py-3 px-2 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
+                          {isSuperAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => handleEditPlan(plan)}
+                              className="p-1 rounded bg-[var(--panel-soft)] hover:bg-purple-500/10 text-[var(--muted)] hover:text-purple-400 border border-[var(--line)] transition-colors"
+                              title="Edit Plan"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <button
                             type="button"
-                            onClick={() => handleEditPlan(plan)}
-                            className="p-1 rounded bg-[var(--panel-soft)] hover:bg-purple-500/10 text-[var(--muted)] hover:text-purple-400 border border-[var(--line)] transition-colors"
-                            title="Edit Plan"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setToast(`Actions menu for ${plan.name}`)}
-                            className="p-1 rounded bg-[var(--panel-soft)] hover:bg-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] border border-[var(--line)] transition-colors"
+                            disabled
+                            title="Not available yet"
+                            className="p-1 rounded bg-[var(--panel-soft)] text-[var(--muted-soft)] opacity-50 cursor-not-allowed border border-[var(--line)]"
                           >
                             <MoreHorizontal className="w-3.5 h-3.5" />
                           </button>
@@ -560,249 +567,246 @@ export const BillingPlansPage: React.FC = () => {
         </div>
 
         {/* RIGHT COLUMN: Create / Edit Plan Form (5 cols on lg) */}
-        <div className="lg:col-span-6 xl:col-span-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl p-4 shadow-sm flex flex-col justify-between">
-          <form onSubmit={handleSavePlan} className="space-y-3.5">
-            <div className="flex items-center justify-between pb-2.5 border-b border-[var(--line)]">
-              <div>
-                <h3 className="text-sm font-bold text-[var(--text)]">
-                  {editingPlanId ? 'Edit Plan' : 'Create / Edit Plan'}
-                </h3>
-                <p className="text-[11px] text-[var(--muted)]">
-                  {editingPlanId ? `Modifying plan details for "${formData.name}"` : 'Add new subscription plan or modify existing plan details.'}
-                </p>
+        {isSuperAdmin && (
+          <div className="lg:col-span-6 xl:col-span-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl p-4 shadow-sm flex flex-col justify-between">
+            <form onSubmit={handleSavePlan} className="space-y-3.5">
+              <div className="flex items-center justify-between pb-2.5 border-b border-[var(--line)]">
+                <div>
+                  <h3 className="text-sm font-bold text-[var(--text)]">
+                    {editingPlanId ? 'Edit Plan' : 'Create / Edit Plan'}
+                  </h3>
+                  <p className="text-[11px] text-[var(--muted)]">
+                    {editingPlanId ? `Modifying plan details for "${formData.name}"` : 'Add new subscription plan or modify existing plan details.'}
+                  </p>
+                </div>
+                {editingPlanId && (
+                  <button
+                    type="button"
+                    onClick={handleResetForm}
+                    className="text-[11px] font-semibold text-purple-600 dark:text-purple-400 hover:underline"
+                  >
+                    + New Plan
+                  </button>
+                )}
               </div>
-              {editingPlanId && (
-                <button
-                  type="button"
-                  onClick={handleResetForm}
-                  className="text-[11px] font-semibold text-purple-600 dark:text-purple-400 hover:underline"
-                >
-                  + New Plan
-                </button>
-              )}
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              {/* Left Column: Form Details */}
-              <div className="space-y-3">
-                {/* Plan Name */}
-                <div>
-                  <label className="block text-[11px] font-medium text-[var(--text)] mb-1">
-                    Plan Name <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g., Premium Plan"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] focus:outline-none focus:border-purple-500 transition-colors"
-                    required
-                  />
-                </div>
-
-                {/* Plan Slug */}
-                <div>
-                  <label className="block text-[11px] font-medium text-[var(--text)] mb-1">
-                    Plan Slug <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g., premium-plan"
-                    value={formData.slug}
-                    onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                    className="w-full h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] font-mono focus:outline-none focus:border-purple-500 transition-colors"
-                  />
-                </div>
-
-                {/* Description */}
-                <div>
-                  <label className="block text-[11px] font-medium text-[var(--text)] mb-1">
-                    Description
-                  </label>
-                  <textarea
-                    rows={2}
-                    placeholder="Describe the plan and its benefits"
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    className="w-full p-2 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] focus:outline-none focus:border-purple-500 transition-colors resize-none"
-                  />
-                </div>
-
-                {/* Billing Cycle & Price */}
-                <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                {/* Left Column: Form Details */}
+                <div className="space-y-3">
+                  {/* Plan Name */}
                   <div>
                     <label className="block text-[11px] font-medium text-[var(--text)] mb-1">
-                      Billing Cycle
+                      Plan Name <span className="text-rose-500">*</span>
                     </label>
-                    <select
-                      value={formData.billingCycle}
-                      onChange={(e) => setFormData({ ...formData, billingCycle: e.target.value as any })}
-                      className="w-full h-8 px-2 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] focus:outline-none focus:border-purple-500"
-                    >
-                      <option value="Monthly">Monthly</option>
-                      <option value="Annual">Annual</option>
-                    </select>
+                    <input
+                      type="text"
+                      placeholder="e.g., Premium Plan"
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      className="w-full h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] focus:outline-none focus:border-purple-500 transition-colors"
+                      required
+                    />
                   </div>
 
+                  {/* Plan Slug */}
                   <div>
                     <label className="block text-[11px] font-medium text-[var(--text)] mb-1">
-                      Price <span className="text-rose-500">*</span>
+                      Plan Slug <span className="text-rose-500">*</span>
                     </label>
-                    <div className="relative">
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] font-mono">$</span>
-                      <input
-                        type="number"
-                        min="0"
-                        disabled={formData.isFreePlan}
-                        value={formData.isFreePlan ? 0 : formData.price}
-                        onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) })}
-                        className="w-full h-8 pl-6 pr-2 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] font-mono focus:outline-none focus:border-purple-500 disabled:opacity-50"
-                      />
+                    <input
+                      type="text"
+                      placeholder="e.g., premium-plan"
+                      value={formData.slug}
+                      onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+                      className="w-full h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] font-mono focus:outline-none focus:border-purple-500 transition-colors"
+                    />
+                  </div>
+
+                  {/* Description */}
+                  <div>
+                    <label className="block text-[11px] font-medium text-[var(--text)] mb-1">
+                      Description
+                    </label>
+                    <textarea
+                      rows={2}
+                      placeholder="Describe the plan and its benefits"
+                      value={formData.description}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      className="w-full p-2 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] focus:outline-none focus:border-purple-500 transition-colors resize-none"
+                    />
+                  </div>
+
+                  {/* Billing Cycle & Price */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-medium text-[var(--text)] mb-1">
+                        Billing Cycle
+                      </label>
+                      <select
+                        value={formData.billingCycle}
+                        onChange={(e) => setFormData({ ...formData, billingCycle: e.target.value as any })}
+                        className="w-full h-8 px-2 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] focus:outline-none focus:border-purple-500"
+                      >
+                        <option value="Monthly">Monthly</option>
+                        <option value="Annual">Annual</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-medium text-[var(--text)] mb-1">
+                        Price <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] font-mono">$</span>
+                        <input
+                          type="number"
+                          min="0"
+                          disabled={formData.isFreePlan}
+                          value={formData.isFreePlan ? 0 : formData.price}
+                          onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) })}
+                          className="w-full h-8 pl-6 pr-2 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] font-mono focus:outline-none focus:border-purple-500 disabled:opacity-50"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Trial Period */}
+                  <div>
+                    <label className="block text-[11px] font-medium text-[var(--text)] mb-1">
+                      Trial Period (Days)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={formData.trialPeriodDays}
+                      onChange={(e) => setFormData({ ...formData, trialPeriodDays: Number(e.target.value) })}
+                      className="w-full h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] font-mono focus:outline-none focus:border-purple-500"
+                    />
+                  </div>
+
+                  {/* Toggles: Is Free Plan & Plan Status */}
+                  <div className="space-y-2 pt-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] text-[var(--muted)]">Is Free Plan</span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={formData.isFreePlan}
+                        onClick={() => setFormData({ ...formData, isFreePlan: !formData.isFreePlan })}
+                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${formData.isFreePlan
+                          ? 'bg-purple-600 shadow-sm'
+                          : 'bg-[var(--panel-soft)] border border-[var(--line)]'
+                          }`}
+                      >
+                        <span
+                          className={`pointer-events-none inline-block h-3.5 w-3.5 transform rounded-full bg-white transition duration-150 ${formData.isFreePlan ? 'translate-x-4.5' : 'translate-x-0.5'
+                            }`}
+                        />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] text-[var(--muted)]">Plan Status</span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={formData.status === 'Active'}
+                        onClick={() =>
+                          setFormData({
+                            ...formData,
+                            status: formData.status === 'Active' ? 'Inactive' : 'Active',
+                          })
+                        }
+                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${formData.status === 'Active'
+                          ? 'bg-purple-600 shadow-sm'
+                          : 'bg-[var(--panel-soft)] border border-[var(--line)]'
+                          }`}
+                      >
+                        <span
+                          className={`pointer-events-none inline-block h-3.5 w-3.5 transform rounded-full bg-white transition duration-150 ${formData.status === 'Active' ? 'translate-x-4.5' : 'translate-x-0.5'
+                            }`}
+                        />
+                      </button>
                     </div>
                   </div>
                 </div>
 
-                {/* Trial Period */}
-                <div>
-                  <label className="block text-[11px] font-medium text-[var(--text)] mb-1">
-                    Trial Period (Days)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={formData.trialPeriodDays}
-                    onChange={(e) => setFormData({ ...formData, trialPeriodDays: Number(e.target.value) })}
-                    className="w-full h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] font-mono focus:outline-none focus:border-purple-500"
-                  />
-                </div>
+                {/* Right Column: Plan Features Included */}
+                <div className="space-y-2 flex flex-col justify-between">
+                  <div>
+                    <div className="mb-1.5">
+                      <h4 className="text-[11px] font-bold text-[var(--text)]">Plan Features</h4>
+                      <p className="text-[10px] text-[var(--muted-soft)]">Add features included in this plan.</p>
+                    </div>
 
-                {/* Toggles: Is Free Plan & Plan Status */}
-                <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] text-[var(--muted)]">Is Free Plan</span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={formData.isFreePlan}
-                      onClick={() => setFormData({ ...formData, isFreePlan: !formData.isFreePlan })}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                        formData.isFreePlan
-                          ? 'bg-purple-600 shadow-sm'
-                          : 'bg-[var(--panel-soft)] border border-[var(--line)]'
-                      }`}
-                    >
-                      <span
-                        className={`pointer-events-none inline-block h-3.5 w-3.5 transform rounded-full bg-white transition duration-150 ${
-                          formData.isFreePlan ? 'translate-x-4.5' : 'translate-x-0.5'
-                        }`}
+                    {/* Add New Feature Row */}
+                    <div className="flex items-center gap-1.5 mb-2">
+                      <input
+                        type="text"
+                        placeholder="Add new feature"
+                        value={newFeatureInput}
+                        onChange={(e) => setNewFeatureInput(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddFeatureToForm())}
+                        className="flex-1 h-7 px-2 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-[11px] text-[var(--text)] focus:outline-none focus:border-purple-500"
                       />
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        onClick={handleAddFeatureToForm}
+                        className="w-7 h-7 rounded-lg bg-purple-600 text-white flex items-center justify-center hover:bg-purple-500 transition-colors shrink-0"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] text-[var(--muted)]">Plan Status</span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={formData.status === 'Active'}
-                      onClick={() =>
-                        setFormData({
-                          ...formData,
-                          status: formData.status === 'Active' ? 'Inactive' : 'Active',
-                        })
-                      }
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                        formData.status === 'Active'
-                          ? 'bg-purple-600 shadow-sm'
-                          : 'bg-[var(--panel-soft)] border border-[var(--line)]'
-                      }`}
-                    >
-                      <span
-                        className={`pointer-events-none inline-block h-3.5 w-3.5 transform rounded-full bg-white transition duration-150 ${
-                          formData.status === 'Active' ? 'translate-x-4.5' : 'translate-x-0.5'
-                        }`}
-                      />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column: Plan Features Included */}
-              <div className="space-y-2 flex flex-col justify-between">
-                <div>
-                  <div className="mb-1.5">
-                    <h4 className="text-[11px] font-bold text-[var(--text)]">Plan Features</h4>
-                    <p className="text-[10px] text-[var(--muted-soft)]">Add features included in this plan.</p>
-                  </div>
-
-                  {/* Add New Feature Row */}
-                  <div className="flex items-center gap-1.5 mb-2">
-                    <input
-                      type="text"
-                      placeholder="Add new feature"
-                      value={newFeatureInput}
-                      onChange={(e) => setNewFeatureInput(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddFeatureToForm())}
-                      className="flex-1 h-7 px-2 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-[11px] text-[var(--text)] focus:outline-none focus:border-purple-500"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddFeatureToForm}
-                      className="w-7 h-7 rounded-lg bg-purple-600 text-white flex items-center justify-center hover:bg-purple-500 transition-colors shrink-0"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  {/* Features Checklist */}
-                  <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                    {AVAILABLE_PALETTE_FEATURES.map((feat) => {
-                      const isChecked = formData.selectedFeatures.includes(feat);
-                      return (
-                        <div
-                          key={feat}
-                          onClick={() => toggleFeatureInForm(feat)}
-                          className="flex items-center justify-between p-1.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-500/40 cursor-pointer transition-colors"
-                        >
-                          <div className="flex items-center gap-1.5 text-[11px]">
-                            <GripVertical className="w-3 h-3 text-[var(--muted-soft)] shrink-0" />
-                            <span className="text-[var(--text)]">{feat}</span>
-                          </div>
+                    {/* Features Checklist */}
+                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                      {AVAILABLE_PALETTE_FEATURES.map((feat) => {
+                        const isChecked = formData.selectedFeatures.includes(feat);
+                        return (
                           <div
-                            className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-colors ${
-                              isChecked
+                            key={feat}
+                            onClick={() => toggleFeatureInForm(feat)}
+                            className="flex items-center justify-between p-1.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-500/40 cursor-pointer transition-colors"
+                          >
+                            <div className="flex items-center gap-1.5 text-[11px]">
+                              <GripVertical className="w-3 h-3 text-[var(--muted-soft)] shrink-0" />
+                              <span className="text-[var(--text)]">{feat}</span>
+                            </div>
+                            <div
+                              className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-colors ${isChecked
                                 ? 'bg-purple-600 border-purple-600 text-white'
                                 : 'border-[var(--line)] bg-[var(--panel)]'
-                            }`}
-                          >
-                            {isChecked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                                }`}
+                            >
+                              {isChecked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Form Buttons */}
+                  <div className="flex items-center gap-2 pt-2 border-t border-[var(--line)]">
+                    <button
+                      type="button"
+                      onClick={handleResetForm}
+                      className="flex-1 h-8 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] hover:bg-[var(--line)] transition-colors font-medium"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="flex-1 h-8 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 text-white font-bold text-xs shadow-sm transition-all"
+                    >
+                      Save Plan
+                    </button>
                   </div>
                 </div>
-
-                {/* Form Buttons */}
-                <div className="flex items-center gap-2 pt-2 border-t border-[var(--line)]">
-                  <button
-                    type="button"
-                    onClick={handleResetForm}
-                    className="flex-1 h-8 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] hover:bg-[var(--line)] transition-colors font-medium"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="flex-1 h-8 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 text-white font-bold text-xs shadow-sm transition-all"
-                  >
-                    Save Plan
-                  </button>
-                </div>
               </div>
-            </div>
-          </form>
-        </div>
+            </form>
+          </div>
+        )}
       </div>
 
       {/* ─── 3. ROW 3: PAYMENT GATEWAY SETUP & PLAN FEATURES MANAGEMENT ─────── */}
@@ -817,10 +821,11 @@ export const BillingPlansPage: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setToast('Opening Payment Gateways Configuration')}
-                className="h-7 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] hover:bg-[var(--line)] text-xs font-semibold text-[var(--text)] transition-colors"
+                disabled
+                title="Not available yet"
+                className="h-7 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] text-xs font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed"
               >
-                Manage Gateways
+                Not available yet
               </button>
             </div>
 
@@ -858,11 +863,10 @@ export const BillingPlansPage: React.FC = () => {
                       {/* Status */}
                       <td className="py-2.5 px-2">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                            gw.status === 'Active'
-                              ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                              : 'bg-zinc-500/15 text-[var(--muted)] border-[var(--line)]'
-                          }`}
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${gw.status === 'Active'
+                            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                            : 'bg-zinc-500/15 text-[var(--muted)] border-[var(--line)]'
+                            }`}
                         >
                           {gw.status}
                         </span>
@@ -882,8 +886,9 @@ export const BillingPlansPage: React.FC = () => {
                       <td className="py-2.5 px-2 text-right">
                         <button
                           type="button"
-                          onClick={() => setToast(`Configuring ${gw.name} gateway`)}
-                          className="p-1 rounded bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] border border-[var(--line)]"
+                          disabled
+                          title="Not available yet"
+                          className="p-1 rounded bg-[var(--panel-soft)] text-[var(--muted-soft)] opacity-50 cursor-not-allowed border border-[var(--line)]"
                         >
                           <MoreHorizontal className="w-3.5 h-3.5" />
                         </button>
@@ -900,21 +905,23 @@ export const BillingPlansPage: React.FC = () => {
             <span className="text-xs text-[var(--text)]">
               Test your payment gateway connections to ensure smooth transactions.
             </span>
-            <button
-              type="button"
-              onClick={handleTestGateways}
-              disabled={testingGateways}
-              className="h-7 px-3 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 transition-all shrink-0"
-            >
-              {testingGateways ? (
-                <>
-                  <RotateCcw className="w-3 h-3 animate-spin" />
-                  <span>Testing...</span>
-                </>
-              ) : (
-                <span>Test All Connections</span>
-              )}
-            </button>
+            {isSuperAdmin && (
+              <button
+                type="button"
+                onClick={handleTestGateways}
+                disabled={testingGateways}
+                className="h-7 px-3 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 transition-all shrink-0"
+              >
+                {testingGateways ? (
+                  <>
+                    <RotateCcw className="w-3 h-3 animate-spin" />
+                    <span>Testing...</span>
+                  </>
+                ) : (
+                  <span>Test All Connections</span>
+                )}
+              </button>
+            )}
           </div>
         </div>
 
@@ -928,11 +935,12 @@ export const BillingPlansPage: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setToast('Opening Add Feature Dialog')}
-                className="h-7 px-3 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 text-white font-bold text-xs shadow-sm flex items-center gap-1 transition-all"
+                disabled
+                title="Not available yet"
+                className="h-7 px-3 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-[var(--muted-soft)] font-bold text-xs opacity-50 cursor-not-allowed flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add Feature</span>
+                <span>Not available yet</span>
               </button>
             </div>
 
@@ -972,15 +980,17 @@ export const BillingPlansPage: React.FC = () => {
                         <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"
-                            onClick={() => setToast(`Editing feature: ${feat.name}`)}
-                            className="p-1 rounded bg-[var(--panel-soft)] text-[var(--muted)] hover:text-purple-400 border border-[var(--line)]"
+                            disabled
+                            title="Not available yet"
+                            className="p-1 rounded bg-[var(--panel-soft)] text-[var(--muted-soft)] opacity-50 cursor-not-allowed border border-[var(--line)]"
                           >
                             <Edit2 className="w-3 h-3" />
                           </button>
                           <button
                             type="button"
-                            onClick={() => setToast(`Feature "${feat.name}" is protected`)}
-                            className="p-1 rounded bg-[var(--panel-soft)] text-[var(--muted)] hover:text-rose-400 border border-[var(--line)]"
+                            disabled
+                            title="Not available yet"
+                            className="p-1 rounded bg-[var(--panel-soft)] text-[var(--muted-soft)] opacity-50 cursor-not-allowed border border-[var(--line)]"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -1041,11 +1051,11 @@ export const BillingPlansPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Viewing detailed multi-tier comparison matrix')}
-            className="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1"
+            disabled
+            title="Not available yet"
+            className="text-xs font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1"
           >
-            <span>View Detailed Comparison</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <span>Not available yet</span>
           </button>
         </div>
 
@@ -1121,5 +1131,26 @@ export const BillingPlansPage: React.FC = () => {
         </div>
       )}
     </div>
+  );
+};
+          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+          <span className="font-medium">{toast}</span>
+        </div >
+      )}
+    </div >
+  );
+};
+          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+          <span className="font-medium">{toast}</span>
+        </div >
+      )}
+    </div >
+  );
+};
+          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+          <span className="font-medium">{toast}</span>
+        </div >
+      )}
+    </div >
   );
 };

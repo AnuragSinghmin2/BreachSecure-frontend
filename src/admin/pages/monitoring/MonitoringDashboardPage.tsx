@@ -41,6 +41,7 @@ export interface IMonitoringAlert {
   title: string;
   severity: 'critical' | 'high' | 'medium' | 'low' | 'informational';
   source: string;
+  sourceType?: 'MonitoringAlert' | 'Alert' | 'IntelFinding';
   asset: string;
   status: 'active' | 'investigating' | 'resolved' | 'false_positive';
   triggeredAt: string;
@@ -206,7 +207,11 @@ export const MonitoringDashboardPage: React.FC = () => {
   // Handle status change
   const handleUpdateAlertStatus = async (alertId: string, newStatus: IMonitoringAlert['status']) => {
     try {
-      await adminClient.patch(`/monitoring/alerts/${alertId}`, { status: newStatus });
+      const targetRow = alerts.find((a) => a._id === alertId) || selectedAlert;
+      await adminClient.patch(`/monitoring/alerts/${alertId}`, {
+        status: newStatus,
+        sourceType: targetRow?.sourceType,
+      });
       setAlerts((prev) =>
         prev.map((a) => (a._id === alertId ? { ...a, status: newStatus } : a))
       );
@@ -411,8 +416,9 @@ export const MonitoringDashboardPage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => showToast('Opening events time options')}
-                className="w-7 h-7 rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] flex items-center justify-center transition-colors"
+                disabled
+                title="Not available yet"
+                className="w-7 h-7 rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center justify-center"
               >
                 <MoreHorizontal className="w-3.5 h-3.5" />
               </button>
@@ -600,11 +606,11 @@ export const MonitoringDashboardPage: React.FC = () => {
           <div className="pt-3 border-t border-[var(--line)] mt-3">
             <button
               type="button"
-              onClick={() => showToast('Navigating to Monitored Assets catalogue')}
-              className="text-xs font-medium text-purple-600 dark:text-purple-400 hover:text-purple-500 inline-flex items-center gap-1 transition-colors"
+              disabled
+              title="Not available yet"
+              className="text-xs font-medium text-[var(--muted-soft)] opacity-50 cursor-not-allowed inline-flex items-center gap-1"
             >
-              <span>View All Assets</span>
-              <ArrowUpRight className="w-3 h-3" />
+              <span>Not available yet</span>
             </button>
           </div>
         </div>
@@ -651,11 +657,11 @@ export const MonitoringDashboardPage: React.FC = () => {
           <div className="pt-3 border-t border-[var(--line)] mt-3">
             <button
               type="button"
-              onClick={() => showToast('Navigating to Events Sources breakdown')}
-              className="text-xs font-medium text-purple-600 dark:text-purple-400 hover:text-purple-500 inline-flex items-center gap-1 transition-colors"
+              disabled
+              title="Not available yet"
+              className="text-xs font-medium text-[var(--muted-soft)] opacity-50 cursor-not-allowed inline-flex items-center gap-1"
             >
-              <span>View All Sources</span>
-              <ArrowUpRight className="w-3 h-3" />
+              <span>Not available yet</span>
             </button>
           </div>
         </div>
@@ -691,11 +697,11 @@ export const MonitoringDashboardPage: React.FC = () => {
           <div className="pt-3 border-t border-[var(--line)] mt-3">
             <button
               type="button"
-              onClick={() => showToast('Navigating to Alerting Rules')}
-              className="text-xs font-medium text-purple-600 dark:text-purple-400 hover:text-purple-500 inline-flex items-center gap-1 transition-colors"
+              disabled
+              title="Not available yet"
+              className="text-xs font-medium text-[var(--muted-soft)] opacity-50 cursor-not-allowed inline-flex items-center gap-1"
             >
-              <span>View All Rules</span>
-              <ArrowUpRight className="w-3 h-3" />
+              <span>Not available yet</span>
             </button>
           </div>
         </div>
@@ -734,11 +740,11 @@ export const MonitoringDashboardPage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => showToast('Showing all security alerts')}
-                className="text-xs font-medium text-purple-600 dark:text-purple-400 hover:text-purple-500 inline-flex items-center gap-1 transition-colors ml-1"
+                disabled
+                title="Not available yet"
+                className="text-xs font-medium text-[var(--muted-soft)] opacity-50 cursor-not-allowed inline-flex items-center gap-1 ml-1"
               >
-                <span>View All Alerts</span>
-                <ArrowUpRight className="w-3 h-3" />
+                <span>Not available yet</span>
               </button>
             </div>
           </div>
@@ -828,11 +834,11 @@ export const MonitoringDashboardPage: React.FC = () => {
             <h3 className="font-bold text-sm text-[var(--text)]">Monitoring Health</h3>
             <button
               type="button"
-              onClick={() => showToast('Opening all health monitors')}
-              className="text-xs font-medium text-purple-600 dark:text-purple-400 hover:text-purple-500 inline-flex items-center gap-1 transition-colors"
+              disabled
+              title="Not available yet"
+              className="text-xs font-medium text-[var(--muted-soft)] opacity-50 cursor-not-allowed inline-flex items-center gap-1"
             >
-              <span>View All Monitors</span>
-              <ArrowUpRight className="w-3 h-3" />
+              <span>Not available yet</span>
             </button>
           </div>
 

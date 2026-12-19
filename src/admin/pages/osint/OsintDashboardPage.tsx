@@ -38,7 +38,9 @@ import {
   Cell,
   CartesianGrid,
 } from 'recharts';
-import { adminClient } from '../../api/adminClient';
+import { adminClient, revealAdminPii } from '../../api/adminClient';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { useAuth } from '../../../context/AuthContext';
 
 // ─── Interfaces ───────────────────────────────────────────────────────────────
 
@@ -101,11 +103,19 @@ const EMPTY_OSINT_SUMMARY: IOsintSummaryState = {
 };
 
 export const OsintDashboardPage: React.FC = () => {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'super_admin';
   const navigate = useNavigate();
   const [summary, setSummary] = useState<IOsintSummaryState>(EMPTY_OSINT_SUMMARY);
   const [requests, setRequests] = useState<IVerificationRequest[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedRequest, setSelectedRequest] = useState<IVerificationRequest | null>(null);
+  const [revealedPii, setRevealedPii] = useState<{ email?: string; idProofNumber?: string } | null>(null);
+  const [revealingPii, setRevealingPii] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<{
+    type: 'approve' | 'reject';
+    reqItem: IVerificationRequest;
+  } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [timeframe, setTimeframe] = useState<string>('This Month');
 
@@ -145,30 +155,42 @@ export const OsintDashboardPage: React.FC = () => {
     fetchData();
   }, [fetchData]);
 
-  // Handle Approve
-  const handleApprove = async (reqItem: IVerificationRequest) => {
+  const executeApprove = async (reqItem: IVerificationRequest) => {
     try {
       await adminClient.post(`/osint/verification-requests/${reqItem._id}/approve`);
       setToast(`Approved verification for ${reqItem.name} (${reqItem.organization})`);
-      if (selectedRequest?._id === reqItem._id) setSelectedRequest(null);
+      if (selectedRequest?._id === reqItem._id) {
+        setSelectedRequest(null);
+        setRevealedPii(null);
+      }
       await fetchData();
     } catch (err: any) {
       setToast(err?.response?.data?.error?.message || 'Failed to approve request');
     }
   };
 
-  // Handle Reject
-  const handleReject = async (reqItem: IVerificationRequest) => {
+  const executeReject = async (reqItem: IVerificationRequest) => {
     try {
       await adminClient.post(`/osint/verification-requests/${reqItem._id}/reject`, {
         notes: 'Credentials could not be verified with government directory',
       });
       setToast(`Rejected verification for ${reqItem.name}`);
-      if (selectedRequest?._id === reqItem._id) setSelectedRequest(null);
+      if (selectedRequest?._id === reqItem._id) {
+        setSelectedRequest(null);
+        setRevealedPii(null);
+      }
       await fetchData();
     } catch (err: any) {
       setToast(err?.response?.data?.error?.message || 'Failed to reject request');
     }
+  };
+
+  const handleApprove = (reqItem: IVerificationRequest) => {
+    setConfirmAction({ type: 'approve', reqItem });
+  };
+
+  const handleReject = (reqItem: IVerificationRequest) => {
+    setConfirmAction({ type: 'reject', reqItem });
   };
 
   // KPI Array
@@ -270,11 +292,11 @@ export const OsintDashboardPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Loading complete verification queue...')}
-            className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1"
+            disabled
+            title="Not available yet"
+            className="text-xs font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1"
           >
-            <span>View All</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <span>Not available yet</span>
           </button>
         </div>
 
@@ -301,7 +323,10 @@ export const OsintDashboardPage: React.FC = () => {
                 requests.map((item) => (
                   <tr
                     key={item._id}
-                    onClick={() => setSelectedRequest(item)}
+                    onClick={() => {
+                      setRevealedPii(null);
+                      setSelectedRequest(item);
+                    }}
                     className="hover:bg-[var(--panel-soft)]/60 cursor-pointer transition-colors"
                   >
                     {/* Applicant */}
@@ -368,7 +393,10 @@ export const OsintDashboardPage: React.FC = () => {
                         <button
                           type="button"
                           title="Inspect Credentials"
-                          onClick={() => setSelectedRequest(item)}
+                          onClick={() => {
+                            setRevealedPii(null);
+                            setSelectedRequest(item);
+                          }}
                           className="w-7 h-7 rounded-lg bg-[var(--panel-soft)] hover:bg-purple-600/10 text-purple-600 dark:text-purple-300 border border-[var(--line)] hover:border-purple-400 flex items-center justify-center transition-all"
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -385,11 +413,11 @@ export const OsintDashboardPage: React.FC = () => {
         <div className="text-center pt-1">
           <button
             type="button"
-            onClick={() => setToast('Opening complete verification queue...')}
-            className="px-4 py-1.5 rounded-lg bg-[var(--panel-soft)] hover:bg-purple-500/10 text-purple-600 dark:text-purple-300 border border-[var(--line)] hover:border-purple-400 text-xs font-semibold inline-flex items-center gap-1.5 transition-all"
+            disabled
+            title="Not available yet"
+            className="px-4 py-1.5 rounded-lg bg-[var(--panel-soft)] text-[var(--muted-soft)] border border-[var(--line)] text-xs font-semibold inline-flex items-center gap-1.5 opacity-50 cursor-not-allowed"
           >
-            <span>View All Requests</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <span>Not available yet</span>
           </button>
         </div>
       </div>
@@ -410,10 +438,11 @@ export const OsintDashboardPage: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setToast('Exporting LEW verification compliance report...')}
-                className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline"
+                disabled
+                title="Not available yet"
+                className="text-xs font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed"
               >
-                View Report
+                Not available yet
               </button>
             </div>
           </div>
@@ -579,11 +608,11 @@ export const OsintDashboardPage: React.FC = () => {
             </span>
             <button
               type="button"
-              onClick={() => setToast('Opening complete OSINT Threat Intelligence explorer...')}
-              className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1"
+              disabled
+              title="Not available yet"
+              className="text-xs font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1"
             >
-              <span>View All Intel</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <span>Not available yet</span>
             </button>
           </div>
         </div>
@@ -651,20 +680,26 @@ export const OsintDashboardPage: React.FC = () => {
       {/* ─── 5. QUICK ACTIONS (6 BUTTONS) ─────────────────────────────────────── */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
         {[
-          { label: 'Approve Requests', icon: UserCheck, onClick: () => setToast('Approving top requests...') },
-          { label: 'Manage Users', icon: Users, onClick: () => navigate('/admin/users') },
-          { label: 'New Investigation', icon: Radar, onClick: () => setToast('Initiating new OSINT investigation...') },
-          { label: 'Manage Subscriptions', icon: CreditCard, onClick: () => navigate('/admin/subscriptions') },
-          { label: 'System Settings', icon: Settings, onClick: () => setToast('Opening LEW system settings...') },
-          { label: 'Audit Logs', icon: ScrollText, onClick: () => navigate('/admin/audit-logs') },
-        ].map((action) => (
+          { label: 'Not available yet', title: 'Not available yet', icon: UserCheck, disabled: true, onClick: undefined },
+          { label: 'Manage Users', title: 'Manage Users', icon: Users, disabled: false, onClick: () => navigate('/admin/users') },
+          { label: 'Not available yet', title: 'Not available yet', icon: Radar, disabled: true, onClick: undefined },
+          { label: 'Manage Subscriptions', title: 'Manage Subscriptions', icon: CreditCard, disabled: false, onClick: () => navigate('/admin/subscriptions') },
+          { label: 'Not available yet', title: 'Not available yet', icon: Settings, disabled: true, onClick: undefined },
+          { label: 'Audit Logs', title: 'Audit Logs', icon: ScrollText, disabled: false, onClick: () => navigate('/admin/audit-logs') },
+        ].map((action, idx) => (
           <button
-            key={action.label}
+            key={`${action.label}-${idx}`}
             type="button"
+            disabled={action.disabled}
+            title={action.title}
             onClick={action.onClick}
-            className="p-3 rounded-xl bg-[var(--panel)] border border-[var(--line)] hover:border-purple-500/50 hover:bg-purple-500/5 shadow-sm text-center transition-all flex flex-col items-center justify-center gap-1.5 group"
+            className={`p-3 rounded-xl bg-[var(--panel)] border border-[var(--line)] shadow-sm text-center transition-all flex flex-col items-center justify-center gap-1.5 group ${
+              action.disabled
+                ? 'opacity-50 cursor-not-allowed'
+                : 'hover:border-purple-500/50 hover:bg-purple-500/5'
+            }`}
           >
-            <div className="w-7 h-7 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+            <div className="w-7 h-7 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 flex items-center justify-center">
               <action.icon className="w-3.5 h-3.5" />
             </div>
             <span className="text-xs font-semibold text-[var(--text)] leading-tight">{action.label}</span>
@@ -680,7 +715,7 @@ export const OsintDashboardPage: React.FC = () => {
           </h4>
           <button
             type="button"
-            onClick={() => setToast('Opening complete system audit feed...')}
+            onClick={() => navigate('/admin/audit-logs')}
             className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1"
           >
             <span>View All</span>
@@ -733,7 +768,10 @@ export const OsintDashboardPage: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedRequest(null)}
+                onClick={() => {
+                  setSelectedRequest(null);
+                  setRevealedPii(null);
+                }}
                 className="w-7 h-7 rounded-lg bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] flex items-center justify-center transition-colors"
               >
                 <X className="w-4 h-4" />
@@ -745,7 +783,7 @@ export const OsintDashboardPage: React.FC = () => {
                 <div className="p-3 rounded-xl bg-[var(--panel-soft)] border border-[var(--line)]">
                   <span className="text-[10px] text-[var(--muted)] block uppercase font-mono">Official Email</span>
                   <p className="font-semibold text-[var(--text)] mt-1 font-mono text-xs truncate">
-                    {selectedRequest.email}
+                    {revealedPii?.email ?? selectedRequest.email}
                   </p>
                 </div>
 
@@ -773,13 +811,36 @@ export const OsintDashboardPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-[var(--panel-soft)] border border-[var(--line)]">
-                <span className="text-[10px] text-[var(--muted)] block uppercase font-mono">
-                  Credential Verification Number
-                </span>
-                <p className="font-bold text-[var(--text)] mt-1 font-mono text-sm tracking-wide">
-                  {selectedRequest.idProofNumber || 'GOV-IND-VERIFIED'}
-                </p>
+              <div className="p-3 rounded-xl bg-[var(--panel-soft)] border border-[var(--line)] flex items-center justify-between gap-2">
+                <div>
+                  <span className="text-[10px] text-[var(--muted)] block uppercase font-mono">
+                    Credential Verification Number
+                  </span>
+                  <p className="font-bold text-[var(--text)] mt-1 font-mono text-sm tracking-wide">
+                    {revealedPii?.idProofNumber ?? (selectedRequest.idProofNumber || '****')}
+                  </p>
+                </div>
+                {isSuperAdmin && !revealedPii && (
+                  <button
+                    type="button"
+                    disabled={revealingPii}
+                    onClick={async () => {
+                      setRevealingPii(true);
+                      try {
+                        const data = await revealAdminPii('verification_request', selectedRequest._id);
+                        setRevealedPii(data);
+                      } catch {
+                        setToast('Failed to reveal sensitive details.');
+                      } finally {
+                        setRevealingPii(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-purple-400 hover:bg-purple-500/20 disabled:opacity-50 shrink-0"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    {revealingPii ? 'Revealing…' : 'Reveal'}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -804,6 +865,27 @@ export const OsintDashboardPage: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {confirmAction && (
+        <ConfirmDialog
+          open
+          title={confirmAction.type === 'approve' ? 'Approve Verification Request' : 'Reject Verification Request'}
+          message={
+            confirmAction.type === 'approve'
+              ? `Approve law enforcement verification for ${confirmAction.reqItem.name} (${confirmAction.reqItem.organization})?`
+              : `Reject law enforcement verification for ${confirmAction.reqItem.name} (${confirmAction.reqItem.organization})?`
+          }
+          confirmLabel={confirmAction.type === 'approve' ? 'Approve' : 'Reject'}
+          danger={confirmAction.type === 'reject'}
+          onConfirm={async () => {
+            const target = confirmAction;
+            setConfirmAction(null);
+            if (target.type === 'approve') await executeApprove(target.reqItem);
+            else await executeReject(target.reqItem);
+          }}
+          onCancel={() => setConfirmAction(null)}
+        />
       )}
 
       {/* ─── TOAST NOTIFICATION ──────────────────────────────────────────────── */}

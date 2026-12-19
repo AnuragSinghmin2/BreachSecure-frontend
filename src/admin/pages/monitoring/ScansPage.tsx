@@ -624,11 +624,12 @@ export const ScansPage: React.FC = () => {
               {/* Export */}
               <button
                 type="button"
-                onClick={() => showToast('Exporting scan reports...')}
-                className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-400 text-xs text-[var(--text)] inline-flex items-center gap-1.5 transition-colors"
+                disabled
+                title="Not available yet"
+                className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--muted-soft)] opacity-50 cursor-not-allowed inline-flex items-center gap-1.5"
               >
-                <Download className="w-3 h-3 text-[var(--muted)]" />
-                <span>Export</span>
+                <Download className="w-3 h-3" />
+                <span>Not available yet</span>
               </button>
             </div>
           </div>
@@ -828,10 +829,11 @@ export const ScansPage: React.FC = () => {
               <h4 className="font-bold text-xs sm:text-sm text-[var(--text)]">Top Vulnerable Assets</h4>
               <button
                 type="button"
-                onClick={() => showToast('Opening vulnerable assets catalog')}
-                className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+                disabled
+                title="Not available yet"
+                className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -886,10 +888,11 @@ export const ScansPage: React.FC = () => {
               <h4 className="font-bold text-xs sm:text-sm text-[var(--text)]">Scan Types</h4>
               <button
                 type="button"
-                onClick={() => showToast('Opening scan configuration matrix')}
-                className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+                disabled
+                title="Not available yet"
+                className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -933,10 +936,11 @@ export const ScansPage: React.FC = () => {
               <h4 className="font-bold text-xs sm:text-sm text-[var(--text)]">Scheduled Scans</h4>
               <button
                 type="button"
-                onClick={() => showToast('Opening scan scheduler')}
-                className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+                disabled
+                title="Not available yet"
+                className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -974,10 +978,11 @@ export const ScansPage: React.FC = () => {
             <span>Automated recurring vulnerability discovery schedules</span>
             <button
               type="button"
-              onClick={() => showToast('Configuring new schedule...')}
-              className="text-purple-600 dark:text-purple-400 font-semibold hover:underline"
+              disabled
+              title="Not available yet"
+              className="text-[var(--muted-soft)] font-semibold opacity-50 cursor-not-allowed"
             >
-              + Add Schedule
+              Not available yet
             </button>
           </div>
         </div>
@@ -1074,14 +1079,12 @@ export const ScansPage: React.FC = () => {
             <div className="flex items-center justify-between border-t border-[var(--line)] pt-3.5">
               <button
                 type="button"
-                onClick={() => {
-                  showToast(`Re-running scan for ${selectedScan.target}...`);
-                  setSelectedScan(null);
-                }}
-                className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
+                disabled
+                title="Not available yet"
+                className="px-3 py-1.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-[var(--muted-soft)] font-bold text-xs inline-flex items-center gap-1.5 opacity-50 cursor-not-allowed"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Re-run Scan</span>
+                <span>Not available yet</span>
               </button>
 
               <button

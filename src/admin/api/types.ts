@@ -21,6 +21,9 @@ export interface SidebarCounts {
   pendingVerifications: number;
   openLewUsers: number;
   openAlerts: number;
+  openTickets?: number;
+  hasNewAuditLogs?: boolean;
+  newAuditLogsCount?: number;
   totalUsers?: number;
   totalTeams?: number;
 }

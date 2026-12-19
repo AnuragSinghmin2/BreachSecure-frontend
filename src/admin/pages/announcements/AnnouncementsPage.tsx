@@ -520,20 +520,28 @@ export const AnnouncementsPage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => setToast('Advanced filters active')}
+                onClick={() => {
+                  setSearchQuery('');
+                  setStatusFilter('all');
+                  setAudienceFilter('all');
+                  setChannelFilter('all');
+                  setCurrentPage(1);
+                }}
+                title="Reset Filters"
                 className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-400 text-xs text-[var(--text)] inline-flex items-center gap-1.5 transition-colors"
               >
                 <SlidersHorizontal className="w-3 h-3 text-[var(--muted)]" />
-                <span>Filters</span>
+                <span>Reset</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setToast('Exporting announcement records to CSV...')}
-                className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-400 text-xs text-[var(--text)] inline-flex items-center gap-1.5 transition-colors"
+                disabled
+                title="Not available yet"
+                className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--muted-soft)] opacity-50 cursor-not-allowed inline-flex items-center gap-1.5"
               >
-                <Download className="w-3 h-3 text-[var(--muted)]" />
-                <span>Export</span>
+                <Download className="w-3 h-3" />
+                <span>Not available yet</span>
               </button>
             </div>
           </div>
@@ -920,11 +928,11 @@ export const AnnouncementsPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Opening Announcement Templates library...')}
-            className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 mt-3"
+            disabled
+            title="Not available yet"
+            className="text-[11px] font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1 mt-3"
           >
-            <span>View Templates</span>
-            <ArrowUpRight className="w-3 h-3" />
+            <span>Not available yet</span>
           </button>
         </div>
 
@@ -941,11 +949,11 @@ export const AnnouncementsPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Loading multi-channel delivery metrics...')}
-            className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 mt-3"
+            disabled
+            title="Not available yet"
+            className="text-[11px] font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1 mt-3"
           >
-            <span>View Reports</span>
-            <ArrowUpRight className="w-3 h-3" />
+            <span>Not available yet</span>
           </button>
         </div>
 
@@ -962,11 +970,11 @@ export const AnnouncementsPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Opening SMTP, Twilio, & Push gateway configuration...')}
-            className="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1 mt-3"
+            disabled
+            title="Not available yet"
+            className="text-[11px] font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1 mt-3"
           >
-            <span>Configure</span>
-            <ArrowUpRight className="w-3 h-3" />
+            <span>Not available yet</span>
           </button>
         </div>
       </div>
@@ -1199,13 +1207,11 @@ export const AnnouncementsPage: React.FC = () => {
               </span>
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedAnnouncement(null);
-                  setToast('Broadcast re-sent to remaining offline channels.');
-                }}
-                className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold transition-colors"
+                disabled
+                title="Not available yet"
+                className="px-3 py-1.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-bold"
               >
-                Re-Broadcast
+                Not available yet
               </button>
             </div>
           </div>

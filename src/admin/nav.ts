@@ -52,7 +52,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
       { label: 'Organizations', path: '/admin/organizations', icon: Building2 },
       { label: 'Roles & Permissions', path: '/admin/roles', icon: Shield },
       { label: 'API Access', path: '/admin/api-access', icon: KeyRound },
-      { label: 'Audit Logs', path: '/admin/audit-logs', icon: ScrollText, badge: 'new' },
+      { label: 'Audit Logs', path: '/admin/audit-logs', icon: ScrollText, badge: 'new', countKey: 'hasNewAuditLogs' },
       { label: 'Announcements', path: '/admin/announcements', icon: Megaphone },
     ],
   },
@@ -103,7 +103,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
     title: 'SYSTEM',
     items: [
       { label: 'System Health', path: '/admin/system-health', icon: HeartPulse },
-      { label: 'Support Tickets', path: '/admin/support', icon: Ticket },
+      { label: 'Support Tickets', path: '/admin/support', icon: Ticket, badge: 'count', countKey: 'openTickets' },
     ],
   },
 ];

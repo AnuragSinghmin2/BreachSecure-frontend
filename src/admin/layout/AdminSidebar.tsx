@@ -35,7 +35,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose, count
 
   const badgeFor = useMemo(
     () => (countKey?: keyof SidebarCounts, kind?: 'new' | 'count') => {
-      if (kind === 'new') return 'New';
+      if (kind === 'new') {
+        if (countKey) return counts[countKey] ? 'New' : null;
+        return null;
+      }
       if (kind === 'count' && countKey) {
         const value = counts[countKey];
         return typeof value === 'number' && value > 0 ? String(value) : null;

@@ -360,10 +360,11 @@ export const SystemHealthPage: React.FC = () => {
               <h3 className="text-sm font-bold text-[var(--text)]">Services Status</h3>
               <button
                 type="button"
-                onClick={() => setToast('Viewing all infrastructure services')}
-                className="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:underline"
+                disabled
+                title="Not available yet"
+                className="text-xs font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed"
               >
-                View All Services
+                Not available yet
               </button>
             </div>
 
@@ -428,10 +429,11 @@ export const SystemHealthPage: React.FC = () => {
               <h3 className="text-sm font-bold text-[var(--text)]">Recent Incidents</h3>
               <button
                 type="button"
-                onClick={() => setToast('Viewing incident history')}
-                className="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:underline"
+                disabled
+                title="Not available yet"
+                className="text-xs font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -517,10 +519,11 @@ export const SystemHealthPage: React.FC = () => {
               <h3 className="text-sm font-bold text-[var(--text)]">System Alerts</h3>
               <button
                 type="button"
-                onClick={() => setToast('Viewing all historical system alerts')}
-                className="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:underline"
+                disabled
+                title="Not available yet"
+                className="text-xs font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -571,11 +574,11 @@ export const SystemHealthPage: React.FC = () => {
               <h3 className="text-sm font-bold text-[var(--text)]">Resource Usage Distribution</h3>
               <button
                 type="button"
-                onClick={() => setToast('Viewing cluster resource metrics')}
-                className="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1"
+                disabled
+                title="Not available yet"
+                className="text-xs font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1"
               >
-                <span>View Detailed Usage</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
+                <span>Not available yet</span>
               </button>
             </div>
 

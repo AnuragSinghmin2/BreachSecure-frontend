@@ -44,7 +44,8 @@ import {
   Cell,
   CartesianGrid,
 } from 'recharts';
-import { adminClient } from '../../api/adminClient';
+import { adminClient, revealAdminPii } from '../../api/adminClient';
+import { useAuth } from '../../../context/AuthContext';
 
 // ─── Interfaces ───────────────────────────────────────────────────────────────
 
@@ -82,9 +83,13 @@ const EMPTY_AUDIT_SUMMARY = {
 };
 
 export const AuditLogsPage: React.FC = () => {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'super_admin';
   const [logs, setLogs] = useState<AuditEventItem[]>([]);
   const [summary, setSummary] = useState(EMPTY_AUDIT_SUMMARY);
   const [selectedEvent, setSelectedEvent] = useState<AuditEventItem | null>(null);
+  const [revealedPii, setRevealedPii] = useState<{ email?: string; ipAddress?: string } | null>(null);
+  const [revealingPii, setRevealingPii] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [actionFilter, setActionFilter] = useState('all');
   const [resourceFilter, setResourceFilter] = useState('all');
@@ -446,284 +451,284 @@ export const AuditLogsPage: React.FC = () => {
           </span>
         </div>
 
-          {/* Filter Bar */}
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
-            {/* Search Input */}
-            <div className="flex-1 relative min-w-[220px]">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-soft)] pointer-events-none" />
-              <input
-                type="text"
-                placeholder="Search by user, action, resource or IP..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-8 pl-8 pr-3 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] placeholder:text-[var(--muted-soft)] focus:outline-none focus:border-purple-400 transition-colors"
-              />
-            </div>
-
-            {/* Filter Dropdowns */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <select
-                value={actionFilter}
-                onChange={(e) => setActionFilter(e.target.value)}
-                className="h-8 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] px-2.5 focus:outline-none focus:border-purple-400"
-              >
-                <option value="all">All Actions</option>
-                <option value="user created">User Created</option>
-                <option value="role updated">Role Updated</option>
-                <option value="subscription created">Subscription Created</option>
-                <option value="api key generated">API Key Generated</option>
-                <option value="login failed">Login Failed</option>
-                <option value="permission updated">Permission Updated</option>
-                <option value="api request">API Request</option>
-                <option value="organization updated">Organization Updated</option>
-                <option value="data exported">Data Exported</option>
-                <option value="login successful">Login Successful</option>
-              </select>
-
-              <select
-                value={resourceFilter}
-                onChange={(e) => setResourceFilter(e.target.value)}
-                className="h-8 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] px-2.5 focus:outline-none focus:border-purple-400"
-              >
-                <option value="all">All Resources</option>
-                <option value="user">User</option>
-                <option value="role">Role</option>
-                <option value="subscription">Subscription</option>
-                <option value="api key">API Key</option>
-                <option value="authentication">Authentication</option>
-                <option value="permission">Permission</option>
-                <option value="api endpoint">API Endpoint</option>
-                <option value="organization">Organization</option>
-                <option value="export">Export</option>
-              </select>
-
-              <select
-                value={userFilter}
-                onChange={(e) => setUserFilter(e.target.value)}
-                className="h-8 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] px-2.5 focus:outline-none focus:border-purple-400"
-              >
-                <option value="all">All Users</option>
-                <option value="john smith">John Smith</option>
-                <option value="emily johnson">Emily Johnson</option>
-                <option value="michael brown">Michael Brown</option>
-                <option value="sarah davis">Sarah Davis</option>
-                <option value="david wilson">David Wilson</option>
-              </select>
-
-              {/* Date Filter pill */}
-              <div className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-[11px] text-[var(--text)] flex items-center gap-1.5 font-mono">
-                <Calendar className="w-3 h-3 text-[var(--muted)]" />
-                <span>May 13, 2026 - May 20, 2026</span>
-              </div>
-
-              <button
-                type="button"
-                className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] hover:border-purple-400 flex items-center gap-1.5 transition-colors"
-                onClick={() => {
-                  setSearchQuery('');
-                  setActionFilter('all');
-                  setResourceFilter('all');
-                  setUserFilter('all');
-                }}
-                title="Reset Filters"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">More Filters</span>
-              </button>
-
-              <button
-                type="button"
-                className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] hover:border-purple-400 flex items-center gap-1.5 transition-colors"
-                onClick={() => setToast('Exporting Audit Log events CSV...')}
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Export</span>
-              </button>
-            </div>
+        {/* Filter Bar */}
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
+          {/* Search Input */}
+          <div className="flex-1 relative min-w-[220px]">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-soft)] pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search by user, action, resource or IP..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-8 pl-8 pr-3 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] placeholder:text-[var(--muted-soft)] focus:outline-none focus:border-purple-400 transition-colors"
+            />
           </div>
 
-          {/* Events Data Table */}
-          <div className="overflow-x-auto rounded-lg border border-[var(--line)]">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[var(--panel-soft)] border-b border-[var(--line)] text-[var(--muted)] uppercase font-mono text-[10px]">
+          {/* Filter Dropdowns */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <select
+              value={actionFilter}
+              onChange={(e) => setActionFilter(e.target.value)}
+              className="h-8 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] px-2.5 focus:outline-none focus:border-purple-400"
+            >
+              <option value="all">All Actions</option>
+              <option value="user created">User Created</option>
+              <option value="role updated">Role Updated</option>
+              <option value="subscription created">Subscription Created</option>
+              <option value="api key generated">API Key Generated</option>
+              <option value="login failed">Login Failed</option>
+              <option value="permission updated">Permission Updated</option>
+              <option value="api request">API Request</option>
+              <option value="organization updated">Organization Updated</option>
+              <option value="data exported">Data Exported</option>
+              <option value="login successful">Login Successful</option>
+            </select>
+
+            <select
+              value={resourceFilter}
+              onChange={(e) => setResourceFilter(e.target.value)}
+              className="h-8 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] px-2.5 focus:outline-none focus:border-purple-400"
+            >
+              <option value="all">All Resources</option>
+              <option value="user">User</option>
+              <option value="role">Role</option>
+              <option value="subscription">Subscription</option>
+              <option value="api key">API Key</option>
+              <option value="authentication">Authentication</option>
+              <option value="permission">Permission</option>
+              <option value="api endpoint">API Endpoint</option>
+              <option value="organization">Organization</option>
+              <option value="export">Export</option>
+            </select>
+
+            <select
+              value={userFilter}
+              onChange={(e) => setUserFilter(e.target.value)}
+              className="h-8 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] px-2.5 focus:outline-none focus:border-purple-400"
+            >
+              <option value="all">All Users</option>
+              <option value="john smith">John Smith</option>
+              <option value="emily johnson">Emily Johnson</option>
+              <option value="michael brown">Michael Brown</option>
+              <option value="sarah davis">Sarah Davis</option>
+              <option value="david wilson">David Wilson</option>
+            </select>
+
+            {/* Date Filter pill */}
+            <div className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-[11px] text-[var(--text)] flex items-center gap-1.5 font-mono">
+              <Calendar className="w-3 h-3 text-[var(--muted)]" />
+              <span>May 13, 2026 - May 20, 2026</span>
+            </div>
+
+            <button
+              type="button"
+              className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] hover:border-purple-400 flex items-center gap-1.5 transition-colors"
+              onClick={() => {
+                setSearchQuery('');
+                setActionFilter('all');
+                setResourceFilter('all');
+                setUserFilter('all');
+              }}
+              title="Reset Filters"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">More Filters</span>
+            </button>
+
+            <button
+              type="button"
+              disabled
+              title="Not available yet"
+              className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Not available yet</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Events Data Table */}
+        <div className="overflow-x-auto rounded-lg border border-[var(--line)]">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[var(--panel-soft)] border-b border-[var(--line)] text-[var(--muted)] uppercase font-mono text-[10px]">
+              <tr>
+                <th className="py-2.5 px-3">Time</th>
+                <th className="py-2.5 px-3">User</th>
+                <th className="py-2.5 px-3">Action</th>
+                <th className="py-2.5 px-3">Resource</th>
+                <th className="py-2.5 px-3">IP Address</th>
+                <th className="py-2.5 px-3">Location</th>
+                <th className="py-2.5 px-3">Risk Level</th>
+                <th className="py-2.5 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--line)] font-sans">
+              {filteredLogs.length === 0 ? (
                 <tr>
-                  <th className="py-2.5 px-3">Time</th>
-                  <th className="py-2.5 px-3">User</th>
-                  <th className="py-2.5 px-3">Action</th>
-                  <th className="py-2.5 px-3">Resource</th>
-                  <th className="py-2.5 px-3">IP Address</th>
-                  <th className="py-2.5 px-3">Location</th>
-                  <th className="py-2.5 px-3">Risk Level</th>
-                  <th className="py-2.5 px-3 text-right">Actions</th>
+                  <td colSpan={8} className="py-8 text-center text-[var(--muted)] text-xs">
+                    No audit log events match the filter criteria.
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--line)] font-sans">
-                {filteredLogs.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-8 text-center text-[var(--muted)] text-xs">
-                      No audit log events match the filter criteria.
+              ) : (
+                filteredLogs.map((log) => (
+                  <tr
+                    key={log.id}
+                    onClick={() => setSelectedEvent(log)}
+                    className="hover:bg-[var(--panel-soft)] transition-colors cursor-pointer"
+                  >
+                    {/* Time */}
+                    <td className="py-3 px-3 font-mono text-[11px] text-[var(--text)] whitespace-nowrap">
+                      {log.timestamp}
                     </td>
-                  </tr>
-                ) : (
-                  filteredLogs.map((log) => (
-                    <tr
-                      key={log.id}
-                      onClick={() => setSelectedEvent(log)}
-                      className="hover:bg-[var(--panel-soft)] transition-colors cursor-pointer"
-                    >
-                      {/* Time */}
-                      <td className="py-3 px-3 font-mono text-[11px] text-[var(--text)] whitespace-nowrap">
-                        {log.timestamp}
-                      </td>
 
-                      {/* User */}
-                      <td className="py-3 px-3">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div
-                            className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] shrink-0 ${log.user.avatarBg || 'bg-purple-600/20 text-purple-600'}`}
-                          >
-                            {log.user.name.charAt(0)}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-semibold text-[var(--text)] truncate text-xs">{log.user.name}</p>
-                            <p className="text-[10px] text-[var(--muted)] truncate">{log.user.role}</p>
-                          </div>
+                    {/* User */}
+                    <td className="py-3 px-3">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div
+                          className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] shrink-0 ${log.user.avatarBg || 'bg-purple-600/20 text-purple-600'}`}
+                        >
+                          {log.user.name.charAt(0)}
                         </div>
-                      </td>
-
-                      {/* Action */}
-                      <td className="py-3 px-3">
-                        <div className="flex items-center gap-1.5">
-                          {renderActionIcon(log.action)}
-                          <span className="font-medium text-[var(--text)] whitespace-nowrap text-xs">
-                            {log.action}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Resource */}
-                      <td className="py-3 px-3">
                         <div className="min-w-0">
-                          <p className="font-medium text-[var(--text)] text-xs">{log.resourceType}</p>
-                          <p className="text-[10px] text-[var(--muted)] font-mono truncate max-w-[120px]">
-                            {log.resourceTarget}
-                          </p>
+                          <p className="font-semibold text-[var(--text)] truncate text-xs">{log.user.name}</p>
+                          <p className="text-[10px] text-[var(--muted)] truncate">{log.user.role}</p>
                         </div>
-                      </td>
+                      </div>
+                    </td>
 
-                      {/* IP Address */}
-                      <td className="py-3 px-3 font-mono text-[11px] text-[var(--muted)] whitespace-nowrap">
-                        {log.ipAddress}
-                      </td>
-
-                      {/* Location */}
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 text-xs text-[var(--text)]">
-                          <span>{log.locationFlag}</span>
-                          <span>{log.location}</span>
+                    {/* Action */}
+                    <td className="py-3 px-3">
+                      <div className="flex items-center gap-1.5">
+                        {renderActionIcon(log.action)}
+                        <span className="font-medium text-[var(--text)] whitespace-nowrap text-xs">
+                          {log.action}
                         </span>
-                      </td>
+                      </div>
+                    </td>
 
-                      {/* Risk Level Badge */}
-                      <td className="py-3 px-3">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold capitalize ${
-                            log.riskLevel === 'low'
-                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                              : log.riskLevel === 'medium'
+                    {/* Resource */}
+                    <td className="py-3 px-3">
+                      <div className="min-w-0">
+                        <p className="font-medium text-[var(--text)] text-xs">{log.resourceType}</p>
+                        <p className="text-[10px] text-[var(--muted)] font-mono truncate max-w-[120px]">
+                          {log.resourceTarget}
+                        </p>
+                      </div>
+                    </td>
+
+                    {/* IP Address */}
+                    <td className="py-3 px-3 font-mono text-[11px] text-[var(--muted)] whitespace-nowrap">
+                      {log.ipAddress}
+                    </td>
+
+                    {/* Location */}
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 text-xs text-[var(--text)]">
+                        <span>{log.locationFlag}</span>
+                        <span>{log.location}</span>
+                      </span>
+                    </td>
+
+                    {/* Risk Level Badge */}
+                    <td className="py-3 px-3">
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold capitalize ${log.riskLevel === 'low'
+                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                            : log.riskLevel === 'medium'
                               ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
                               : 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 font-bold'
                           }`}
-                        >
-                          {log.riskLevel}
-                        </span>
-                      </td>
+                      >
+                        {log.riskLevel}
+                      </span>
+                    </td>
 
-                      {/* View Action */}
-                      <td className="py-3 px-3 text-right">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedEvent(log);
-                          }}
-                          className="px-2 py-1 rounded bg-[var(--panel-soft)] hover:bg-purple-600/10 text-purple-600 dark:text-purple-300 border border-[var(--line)] hover:border-purple-400 text-xs font-semibold inline-flex items-center gap-1 transition-all"
-                        >
-                          <Eye className="w-3 h-3" />
-                          <span>View</span>
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                    {/* View Action */}
+                    <td className="py-3 px-3 text-right">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedEvent(log);
+                        }}
+                        className="px-2 py-1 rounded bg-[var(--panel-soft)] hover:bg-purple-600/10 text-purple-600 dark:text-purple-300 border border-[var(--line)] hover:border-purple-400 text-xs font-semibold inline-flex items-center gap-1 transition-all"
+                      >
+                        <Eye className="w-3 h-3" />
+                        <span>View</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Table Footer / Pagination */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--muted)] pt-1">
+          <div>
+            Showing <span className="font-semibold text-[var(--text)]">{filteredLogs.length > 0 ? 1 : 0}</span> to{' '}
+            <span className="font-semibold text-[var(--text)]">{filteredLogs.length}</span> of{' '}
+            <span className="font-semibold text-[var(--text)]">{summary.totalEvents.toLocaleString('en-US')}</span> events
           </div>
 
-          {/* Table Footer / Pagination */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--muted)] pt-1">
-            <div>
-              Showing <span className="font-semibold text-[var(--text)]">{filteredLogs.length > 0 ? 1 : 0}</span> to{' '}
-              <span className="font-semibold text-[var(--text)]">{filteredLogs.length}</span> of{' '}
-              <span className="font-semibold text-[var(--text)]">{summary.totalEvents.toLocaleString('en-US')}</span> events
-            </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              className="w-7 h-7 rounded border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] flex items-center justify-center transition-colors"
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                className="w-7 h-7 rounded border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] flex items-center justify-center transition-colors"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
+            <button
+              type="button"
+              className="w-7 h-7 rounded bg-purple-600 text-white font-bold flex items-center justify-center text-xs shadow-sm"
+            >
+              1
+            </button>
+            <button
+              type="button"
+              className="w-7 h-7 rounded border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] flex items-center justify-center text-xs"
+            >
+              2
+            </button>
+            <button
+              type="button"
+              className="w-7 h-7 rounded border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] flex items-center justify-center text-xs"
+            >
+              3
+            </button>
+            <span className="text-[var(--muted-soft)]">…</span>
+            <button
+              type="button"
+              className="w-7 h-7 rounded border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] flex items-center justify-center text-xs font-mono"
+            >
+              12,885
+            </button>
 
-              <button
-                type="button"
-                className="w-7 h-7 rounded bg-purple-600 text-white font-bold flex items-center justify-center text-xs shadow-sm"
-              >
-                1
-              </button>
-              <button
-                type="button"
-                className="w-7 h-7 rounded border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] flex items-center justify-center text-xs"
-              >
-                2
-              </button>
-              <button
-                type="button"
-                className="w-7 h-7 rounded border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] flex items-center justify-center text-xs"
-              >
-                3
-              </button>
-              <span className="text-[var(--muted-soft)]">…</span>
-              <button
-                type="button"
-                className="w-7 h-7 rounded border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] flex items-center justify-center text-xs font-mono"
-              >
-                12,885
-              </button>
+            <button
+              type="button"
+              className="w-7 h-7 rounded border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] flex items-center justify-center transition-colors"
+              onClick={() => setCurrentPage(currentPage + 1)}
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
 
-              <button
-                type="button"
-                className="w-7 h-7 rounded border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] flex items-center justify-center transition-colors"
-                onClick={() => setCurrentPage(currentPage + 1)}
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-
-              <select
-                value={pageSize}
-                onChange={(e) => setPageSize(e.target.value)}
-                className="h-7 rounded bg-[var(--panel-soft)] border border-[var(--line)] text-[11px] text-[var(--text)] px-2 ml-1 focus:outline-none"
-              >
-                <option value="10">10 / page</option>
-                <option value="25">25 / page</option>
-                <option value="50">50 / page</option>
-              </select>
-            </div>
+            <select
+              value={pageSize}
+              onChange={(e) => setPageSize(e.target.value)}
+              className="h-7 rounded bg-[var(--panel-soft)] border border-[var(--line)] text-[11px] text-[var(--text)] px-2 ml-1 focus:outline-none"
+            >
+              <option value="10">10 / page</option>
+              <option value="25">25 / page</option>
+              <option value="50">50 / page</option>
+            </select>
           </div>
         </div>
+      </div>
 
       {/* ─── 4. ANALYTICS ROW: TOP USERS & RISK LEVEL SUMMARY (SINGLE ROW) ─── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
@@ -774,11 +779,11 @@ export const AuditLogsPage: React.FC = () => {
             <span className="text-[11px] text-[var(--muted)]">{summary.activeUsers.toLocaleString('en-US')} active accounts</span>
             <button
               type="button"
-              onClick={() => setToast('Opening complete user leaderboard...')}
-              className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1"
+              disabled
+              title="Not available yet"
+              className="text-xs font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1"
             >
-              <span>View All Users</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <span>Not available yet</span>
             </button>
           </div>
         </div>
@@ -853,11 +858,11 @@ export const AuditLogsPage: React.FC = () => {
             <span className="text-[11px] text-[var(--muted)]">Atlas SIEM real-time evaluation</span>
             <button
               type="button"
-              onClick={() => setToast('Configuring risk classification thresholds...')}
-              className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1"
+              disabled
+              title="Not available yet"
+              className="text-xs font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1"
             >
-              <span>Risk Policies</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <span>Not available yet</span>
             </button>
           </div>
         </div>
@@ -878,16 +883,16 @@ export const AuditLogsPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Opening Advanced Query Builder...')}
-            className="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1 mt-3"
+            disabled
+            title="Not available yet"
+            className="text-[11px] font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1 mt-3"
           >
-            <span>Open Search</span>
-            <ArrowUpRight className="w-3 h-3" />
+            <span>Not available yet</span>
           </button>
         </div>
 
         {/* Card 2: Create Alert Rule */}
-        <div className="bg-[var(--panel)] border border-[var(--line)] hover:border-purple-500/40 rounded-xl p-3.5 flex flex-col justify-between shadow-sm dark:shadow-md transition-all">
+        <div className="bg-[var(--panel)] border border-[var(--line)] rounded-xl p-3.5 flex flex-col justify-between shadow-sm dark:shadow-md transition-all">
           <div>
             <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center mb-2">
               <Bell className="w-3.5 h-3.5" />
@@ -899,16 +904,16 @@ export const AuditLogsPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Opening Alert Rule creation dialog...')}
-            className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 mt-3"
+            disabled
+            title="Not available yet"
+            className="text-[11px] font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1 mt-3"
           >
-            <span>Create Rule</span>
-            <ArrowUpRight className="w-3 h-3" />
+            <span>Not available yet</span>
           </button>
         </div>
 
         {/* Card 3: Log Retention */}
-        <div className="bg-[var(--panel)] border border-[var(--line)] hover:border-purple-500/40 rounded-xl p-3.5 flex flex-col justify-between shadow-sm dark:shadow-md transition-all">
+        <div className="bg-[var(--panel)] border border-[var(--line)] rounded-xl p-3.5 flex flex-col justify-between shadow-sm dark:shadow-md transition-all">
           <div>
             <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 flex items-center justify-center mb-2">
               <Clock className="w-3.5 h-3.5" />
@@ -920,16 +925,16 @@ export const AuditLogsPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Opening Retention Policies manager...')}
-            className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 mt-3"
+            disabled
+            title="Not available yet"
+            className="text-[11px] font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1 mt-3"
           >
-            <span>Manage Retention</span>
-            <ArrowUpRight className="w-3 h-3" />
+            <span>Not available yet</span>
           </button>
         </div>
 
         {/* Card 4: Export Logs */}
-        <div className="bg-[var(--panel)] border border-[var(--line)] hover:border-purple-500/40 rounded-xl p-3.5 flex flex-col justify-between shadow-sm dark:shadow-md transition-all">
+        <div className="bg-[var(--panel)] border border-[var(--line)] rounded-xl p-3.5 flex flex-col justify-between shadow-sm dark:shadow-md transition-all">
           <div>
             <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center mb-2">
               <FileDown className="w-3.5 h-3.5" />
@@ -941,11 +946,11 @@ export const AuditLogsPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Initiating full audit export...')}
-            className="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1 mt-3"
+            disabled
+            title="Not available yet"
+            className="text-[11px] font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1 mt-3"
           >
-            <span>Export Now</span>
-            <ArrowUpRight className="w-3 h-3" />
+            <span>Not available yet</span>
           </button>
         </div>
       </div>
@@ -982,12 +987,37 @@ export const AuditLogsPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)]">
-                <span className="text-[10px] uppercase font-mono text-[var(--muted)]">Actor</span>
-                <p className="font-bold text-[var(--text)] mt-0.5">
-                  {selectedEvent.user.name} ({selectedEvent.user.role})
-                </p>
-                <p className="text-[11px] text-[var(--muted)] font-mono">{selectedEvent.user.email}</p>
+              <div className="p-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] flex items-center justify-between gap-2">
+                <div>
+                  <span className="text-[10px] uppercase font-mono text-[var(--muted)]">Actor</span>
+                  <p className="font-bold text-[var(--text)] mt-0.5">
+                    {selectedEvent.user.name} ({selectedEvent.user.role})
+                  </p>
+                  <p className="text-[11px] text-[var(--muted)] font-mono">
+                    {revealedPii?.email ?? selectedEvent.user.email}
+                  </p>
+                </div>
+                {isSuperAdmin && !revealedPii && (
+                  <button
+                    type="button"
+                    disabled={revealingPii}
+                    onClick={async () => {
+                      setRevealingPii(true);
+                      try {
+                        const data = await revealAdminPii('audit_log', selectedEvent.id);
+                        setRevealedPii(data);
+                      } catch {
+                        setToast('Failed to reveal actor/IP details');
+                      } finally {
+                        setRevealingPii(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-purple-400 hover:bg-purple-500/20 disabled:opacity-50 shrink-0"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    {revealingPii ? 'Revealing…' : 'Reveal PII'}
+                  </button>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-2">
@@ -1005,7 +1035,9 @@ export const AuditLogsPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-2">
                 <div className="p-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)]">
                   <span className="text-[10px] uppercase font-mono text-[var(--muted)]">IP Address</span>
-                  <p className="font-bold font-mono text-[var(--text)] mt-0.5">{selectedEvent.ipAddress}</p>
+                  <p className="font-bold font-mono text-[var(--text)] mt-0.5">
+                    {revealedPii?.ipAddress ?? selectedEvent.ipAddress}
+                  </p>
                 </div>
                 <div className="p-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)]">
                   <span className="text-[10px] uppercase font-mono text-[var(--muted)]">Geo Location</span>
@@ -1029,7 +1061,10 @@ export const AuditLogsPage: React.FC = () => {
               <span className="text-xs text-[var(--muted)]">Immutable Audit Signature Verified</span>
               <button
                 type="button"
-                onClick={() => setSelectedEvent(null)}
+                onClick={() => {
+                  setSelectedEvent(null);
+                  setRevealedPii(null);
+                }}
                 className="px-4 py-1.5 rounded-lg bg-purple-600 text-white font-semibold text-xs shadow-sm"
               >
                 Close
@@ -1049,4 +1084,6 @@ export const AuditLogsPage: React.FC = () => {
     </div>
   );
 };
+
+
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Users,
   UserCheck,
@@ -10,6 +11,7 @@ import {
   Download,
   Plus,
   RefreshCw,
+  Eye,
 } from 'lucide-react';
 import { PageHeader } from '../../layout/PageHeader';
 import {
@@ -24,7 +26,8 @@ import {
   QuickActionsCard,
 } from '../../components';
 import type { DataTableColumn, RowAction, DonutSlice, TabItem, QuickAction } from '../../components';
-import { adminClient, fetchAdminList } from '../../api/adminClient';
+import { adminClient, fetchAdminList, revealAdminPii } from '../../api/adminClient';
+import { useAuth } from '../../../context/AuthContext';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -95,6 +98,9 @@ function roleToSlices(dist: Record<string, number>): DonutSlice[] {
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 export const UsersPage: React.FC = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const isSuperAdmin = user?.role === 'super_admin';
   const [tab, setTab] = useState('users');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -127,6 +133,9 @@ export const UsersPage: React.FC = () => {
   const [inviteTeam, setInviteTeam] = useState('');
   const [inviteLoading, setInviteLoading] = useState(false);
   const [inviteError, setInviteError] = useState('');
+  const [detailUser, setDetailUser] = useState<AdminUserRow | null>(null);
+  const [revealedEmail, setRevealedEmail] = useState<string | null>(null);
+  const [revealingEmail, setRevealingEmail] = useState(false);
 
   // Confirm dialog
   const [confirm, setConfirm] = useState<{ title: string; message: string; danger?: boolean; onConfirm: () => void } | null>(null);
@@ -314,10 +323,18 @@ export const UsersPage: React.FC = () => {
     }
   };
 
-  const handleResendInvite = async (id: string) => {
-    await adminClient.post(`/invitations/${id}/resend`);
-    setToast('Invitation resent.');
-    fetchInvitations(invitationsMeta.page);
+  const handleResendInvite = (id: string, email: string) => {
+    setConfirm({
+      title: 'Resend Invitation',
+      message: `Regenerate the token and extend expiry for the invitation to ${email}?`,
+      danger: false,
+      onConfirm: async () => {
+        await adminClient.post(`/invitations/${id}/resend`);
+        setToast('Invitation resent.');
+        fetchInvitations(invitationsMeta.page);
+        setConfirm(null);
+      },
+    });
   };
 
   const handleRevokeInvite = (id: string, email: string) => {
@@ -337,8 +354,18 @@ export const UsersPage: React.FC = () => {
 
   // ── User table columns ────────────────────────────────────────────────────
 
-  const userActions = (row: AdminUserRow): RowAction[] => {
-    const actions: RowAction[] = [];
+  const userActions = useCallback((row: AdminUserRow): RowAction[] => {
+    const actions: RowAction[] = [
+      {
+        id: 'view',
+        label: 'View Details',
+        onSelect: () => {
+          setRevealedEmail(null);
+          setDetailUser(row);
+        },
+      },
+    ];
+    if (!isSuperAdmin) return actions;
     if (row.status === 'active') {
       actions.push({ id: 'suspend', label: 'Suspend', danger: true, onSelect: () => handleUserAction('suspend', row) });
     } else {
@@ -350,7 +377,7 @@ export const UsersPage: React.FC = () => {
       actions.push({ id: 'remove_admin', label: 'Remove Admin', onSelect: () => handleUserAction('remove_admin', row) });
     }
     return actions;
-  };
+  }, [isSuperAdmin]);
 
   const userColumns: DataTableColumn<AdminUserRow>[] = useMemo(() => [
     {
@@ -415,7 +442,7 @@ export const UsersPage: React.FC = () => {
       header: '',
       render: (row) => <RowActionsMenu actions={userActions(row)} />,
     },
-  ], []);
+  ], [userActions]);
 
   // ── Teams columns ──────────────────────────────────────────────────────────
 
@@ -493,7 +520,7 @@ export const UsersPage: React.FC = () => {
         row.status === 'pending' ? (
           <RowActionsMenu
             actions={[
-              { id: 'resend', label: 'Resend', onSelect: () => handleResendInvite(row.id || row._id) },
+              { id: 'resend', label: 'Resend', onSelect: () => handleResendInvite(row.id || row._id, row.email) },
               { id: 'revoke', label: 'Revoke', danger: true, onSelect: () => handleRevokeInvite(row.id || row._id, row.email) },
             ]}
           />
@@ -513,8 +540,8 @@ export const UsersPage: React.FC = () => {
 
   const quickActions: QuickAction[] = [
     { id: 'invite-user', label: 'Invite User', icon: Mail, onClick: () => setInviteOpen(true) },
-    { id: 'create-team', label: 'Create Team', icon: Users, onClick: () => setTab('teams') },
-    { id: 'manage-roles', label: 'Manage Roles', icon: Shield, onClick: () => { /* navigate to /admin/roles */ } },
+    { id: 'create-team', label: 'View Teams', icon: Users, onClick: () => setTab('teams') },
+    { id: 'manage-roles', label: 'Manage Roles', icon: Shield, onClick: () => navigate('/admin/roles') },
   ];
 
   // ── Donut data ─────────────────────────────────────────────────────────────
@@ -539,9 +566,11 @@ export const UsersPage: React.FC = () => {
             </button>
             <button
               type="button"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--panel-soft)] px-3 py-2 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] transition-colors"
+              disabled
+              title="Not available yet"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--panel-soft)] px-3 py-2 text-xs font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed"
             >
-              <Download className="h-3.5 w-3.5" /> Export CSV
+              <Download className="h-3.5 w-3.5" /> Not available yet
             </button>
             <button
               type="button"
@@ -617,11 +646,11 @@ export const UsersPage: React.FC = () => {
                 onRetry={() => fetchUsers(usersMeta.page)}
                 emptyTitle="No users found"
                 emptyMessage="Try adjusting your search or filters."
-                selectable
+                selectable={isSuperAdmin}
                 selectedIds={selectedUserIds}
                 onSelectedIdsChange={setSelectedUserIds}
                 bulkActions={
-                  <>
+                  isSuperAdmin ? (
                     <button
                       type="button"
                       className="rounded-lg border border-[var(--danger)]/30 bg-[var(--danger-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--danger)]"
@@ -629,7 +658,7 @@ export const UsersPage: React.FC = () => {
                     >
                       Suspend selected
                     </button>
-                  </>
+                  ) : undefined
                 }
                 sortId={userSort}
                 sortDir={userSortDir}
@@ -711,7 +740,12 @@ export const UsersPage: React.FC = () => {
               className="h-10 w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 text-sm text-[var(--muted)]"
             >
               <option value="user">User</option>
-              <option value="admin">Admin</option>
+              {isSuperAdmin && (
+                <>
+                  <option value="admin">Admin</option>
+                  <option value="super_admin">Super Admin</option>
+                </>
+              )}
             </select>
           </div>
           <div>
@@ -747,6 +781,72 @@ export const UsersPage: React.FC = () => {
           </button>
         </div>
       </Modal>
+
+      {/* ── User Detail Modal (with Super-Admin Audited Reveal) ── */}
+      {detailUser && (
+        <Modal
+          open
+          title={`User: ${detailUser.name}`}
+          onClose={() => {
+            setDetailUser(null);
+            setRevealedEmail(null);
+          }}
+        >
+          <div className="space-y-3 text-xs">
+            <div className="rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] p-3 flex items-center justify-between gap-2">
+              <div>
+                <p className="text-[10px] uppercase text-[var(--muted)] font-semibold">Email</p>
+                <p className="font-mono text-sm text-[var(--text)] mt-0.5">
+                  {revealedEmail ?? detailUser.email}
+                </p>
+              </div>
+              {isSuperAdmin && !revealedEmail && (
+                <button
+                  type="button"
+                  disabled={revealingEmail}
+                  onClick={async () => {
+                    setRevealingEmail(true);
+                    try {
+                      const data = await revealAdminPii('user', detailUser.id || detailUser._id);
+                      setRevealedEmail(data.email || detailUser.email);
+                    } catch {
+                      setToast('Failed to reveal email.');
+                    } finally {
+                      setRevealingEmail(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-purple-400 hover:bg-purple-500/20 disabled:opacity-50"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  {revealingEmail ? 'Revealing…' : 'Reveal'}
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] p-2.5">
+                <p className="text-[10px] uppercase text-[var(--muted)] font-semibold">Role</p>
+                <p className="font-semibold text-[var(--text)] mt-0.5">{ROLE_LABELS[detailUser.role] || detailUser.role}</p>
+              </div>
+              <div className="rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] p-2.5">
+                <p className="text-[10px] uppercase text-[var(--muted)] font-semibold">Status</p>
+                <p className="font-semibold text-[var(--text)] mt-0.5 capitalize">{detailUser.status}</p>
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                setDetailUser(null);
+                setRevealedEmail(null);
+              }}
+              className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-semibold text-[var(--muted)]"
+            >
+              Close
+            </button>
+          </div>
+        </Modal>
+      )}
 
       {/* ── Confirm Dialog ── */}
       {confirm && (

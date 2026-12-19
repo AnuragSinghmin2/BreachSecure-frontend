@@ -42,6 +42,7 @@ import { Drawer } from '../../components/Drawer';
 import { Modal } from '../../components/Modal';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { adminClient, fetchAdminList } from '../../api/adminClient';
+import { useAuth } from '../../../context/AuthContext';
 
 // ─── Interfaces ───────────────────────────────────────────────────────────────
 
@@ -118,6 +119,8 @@ interface SubscriptionDisplayItem {
 // Subscription rows & distribution charts are computed from /api/admin/subscriptions and /api/admin/subscriptions/summary
 
 export const SubscriptionsPage: React.FC = () => {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'super_admin';
   const [tab, setTab] = useState<string>('all');
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<SubscriptionsSummary | null>(null);
@@ -740,11 +743,12 @@ export const SubscriptionsPage: React.FC = () => {
 
               <button
                 type="button"
-                className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] hover:border-purple-400 flex items-center gap-1.5 transition-colors"
-                onClick={() => setToast('Exporting subscriptions CSV...')}
+                disabled
+                title="Not available yet"
+                className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Export</span>
+                <span className="hidden sm:inline">Not available yet</span>
               </button>
             </div>
           </div>
@@ -884,22 +888,26 @@ export const SubscriptionsPage: React.FC = () => {
                               <Eye className="w-3.5 h-3.5 text-purple-500" />
                               <span>View Details</span>
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenChangePlan(item)}
-                              className="w-full px-3 py-2 text-left text-[var(--text)] hover:bg-[var(--panel-soft)] flex items-center gap-2"
-                            >
-                              <Layers className="w-3.5 h-3.5 text-blue-500" />
-                              <span>Change Plan</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleCancelSub(item)}
-                              className="w-full px-3 py-2 text-left text-rose-500 hover:bg-rose-500/10 flex items-center gap-2"
-                            >
-                              <XCircle className="w-3.5 h-3.5" />
-                              <span>Cancel Plan</span>
-                            </button>
+                            {isSuperAdmin && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenChangePlan(item)}
+                                  className="w-full px-3 py-2 text-left text-[var(--text)] hover:bg-[var(--panel-soft)] flex items-center gap-2"
+                                >
+                                  <Layers className="w-3.5 h-3.5 text-blue-500" />
+                                  <span>Change Plan</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCancelSub(item)}
+                                  className="w-full px-3 py-2 text-left text-rose-500 hover:bg-rose-500/10 flex items-center gap-2"
+                                >
+                                  <XCircle className="w-3.5 h-3.5" />
+                                  <span>Cancel Plan</span>
+                                </button>
+                              </>
+                            )}
                           </div>
                         )}
                       </td>
@@ -1041,11 +1049,11 @@ export const SubscriptionsPage: React.FC = () => {
             <div className="border-t border-[var(--line)] pt-2">
               <button
                 type="button"
-                className="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:text-purple-500 flex items-center gap-1 transition-colors"
-                onClick={() => setToast('Viewing all billing audit activities...')}
+                disabled
+                title="Not available yet"
+                className="text-[11px] font-bold text-[var(--muted-soft)] opacity-60 cursor-not-allowed flex items-center gap-1"
               >
-                <span>View All Activity</span>
-                <ArrowUpRight className="w-3 h-3" />
+                <span>Not available yet</span>
               </button>
             </div>
           </div>

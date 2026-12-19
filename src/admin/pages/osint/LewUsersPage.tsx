@@ -29,7 +29,8 @@ import {
   Award,
   Filter,
 } from 'lucide-react';
-import { adminClient } from '../../api/adminClient';
+import { adminClient, revealAdminPii } from '../../api/adminClient';
+import { useAuth } from '../../../context/AuthContext';
 
 // ─── Interfaces ───────────────────────────────────────────────────────────────
 
@@ -66,6 +67,8 @@ const EMPTY_LEW_SUMMARY = {
 };
 
 export const LewUsersPage: React.FC = () => {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'super_admin';
   const navigate = useNavigate();
   const [users, setUsers] = useState<ILewUser[]>([]);
   const [summaryCounts, setSummaryCounts] = useState(EMPTY_LEW_SUMMARY);
@@ -82,6 +85,8 @@ export const LewUsersPage: React.FC = () => {
 
   // Modals state
   const [selectedUser, setSelectedUser] = useState<ILewUser | null>(null);
+  const [revealedLewPii, setRevealedLewPii] = useState<{ email?: string; idProofNumber?: string } | null>(null);
+  const [revealingLewPii, setRevealingLewPii] = useState<boolean>(false);
   const [addModalOpen, setAddModalOpen] = useState<boolean>(false);
   const [newName, setNewName] = useState<string>('');
   const [newEmail, setNewEmail] = useState<string>('');
@@ -345,20 +350,12 @@ export const LewUsersPage: React.FC = () => {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setToast('Exporting LEW user roster to CSV...')}
-            className="h-8 px-3 rounded-lg bg-[var(--panel)] border border-[var(--line)] hover:border-purple-400 text-xs text-[var(--text)] font-semibold inline-flex items-center gap-1.5 transition-colors shadow-sm"
+            disabled
+            title="Not available yet"
+            className="h-8 px-3 rounded-lg bg-[var(--panel)] border border-[var(--line)] text-xs text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-semibold inline-flex items-center gap-1.5 shadow-sm"
           >
-            <Download className="w-3.5 h-3.5 text-[var(--muted)]" />
-            <span>Export Users</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setToast('Filters panel is open on the right')}
-            className="h-8 px-3 rounded-lg bg-[var(--panel)] border border-[var(--line)] hover:border-purple-400 text-xs text-[var(--text)] font-semibold inline-flex items-center gap-1.5 transition-colors shadow-sm"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--muted)]" />
-            <span>Filter</span>
+            <Download className="w-3.5 h-3.5" />
+            <span>Not available yet</span>
           </button>
 
           <button
@@ -419,11 +416,10 @@ export const LewUsersPage: React.FC = () => {
                     setActiveTab(tab.key as any);
                     setCurrentPage(1);
                   }}
-                  className={`text-xs font-semibold pb-1.5 transition-colors relative whitespace-nowrap ${
-                    isActive
+                  className={`text-xs font-semibold pb-1.5 transition-colors relative whitespace-nowrap ${isActive
                       ? 'text-purple-600 dark:text-purple-400 font-bold'
                       : 'text-[var(--muted)] hover:text-[var(--text)]'
-                  }`}
+                    }`}
                 >
                   {tab.label}
                   {isActive && (
@@ -563,29 +559,13 @@ export const LewUsersPage: React.FC = () => {
                         <button
                           type="button"
                           title="View Details"
-                          onClick={() => setSelectedUser(item)}
+                          onClick={() => {
+                            setRevealedLewPii(null);
+                            setSelectedUser(item);
+                          }}
                           className="p-1 rounded bg-[var(--panel-soft)] hover:bg-purple-500/10 text-purple-600 dark:text-purple-300 border border-[var(--line)] transition-all"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          title="Edit User"
-                          onClick={() => {
-                            setSelectedUser(item);
-                            setToast(`Editing user ${item.name}`);
-                          }}
-                          className="p-1 rounded bg-[var(--panel-soft)] hover:bg-purple-500/10 text-[var(--muted)] hover:text-[var(--text)] border border-[var(--line)] transition-all"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          title="More Actions"
-                          onClick={() => setToast(`Actions menu for ${item.name}`)}
-                          className="p-1 rounded bg-[var(--panel-soft)] hover:bg-purple-500/10 text-[var(--muted)] hover:text-[var(--text)] border border-[var(--line)] transition-all"
-                        >
-                          <MoreVertical className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </td>
@@ -808,10 +788,10 @@ export const LewUsersPage: React.FC = () => {
             <div className="relative">
               <input
                 type="text"
-                readOnly
-                placeholder="Select date range"
-                onClick={() => setToast('Date range picker activated')}
-                className="w-full h-8 pl-3 pr-8 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] placeholder:text-[var(--muted-soft)] cursor-pointer focus:outline-none"
+                disabled
+                title="Not available yet"
+                placeholder="Not available yet"
+                className="w-full h-8 pl-3 pr-8 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--muted-soft)] opacity-50 cursor-not-allowed focus:outline-none"
               />
               <Calendar className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted-soft)] pointer-events-none" />
             </div>
@@ -834,11 +814,11 @@ export const LewUsersPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Opening LEW compliance guidelines documentation...')}
-            className="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1 mt-3"
+            disabled
+            title="Not available yet"
+            className="text-[11px] font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1 mt-3"
           >
-            <span>View Guidelines</span>
-            <ArrowUpRight className="w-3 h-3" />
+            <span>Not available yet</span>
           </button>
         </div>
 
@@ -876,7 +856,7 @@ export const LewUsersPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Connecting to LEW Tier-1 Priority Support...')}
+            onClick={() => navigate('/admin/support')}
             className="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1 mt-3"
           >
             <span>Contact Support</span>
@@ -1031,7 +1011,10 @@ export const LewUsersPage: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedUser(null)}
+                onClick={() => {
+                  setSelectedUser(null);
+                  setRevealedLewPii(null);
+                }}
                 className="w-7 h-7 rounded-lg bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] flex items-center justify-center transition-colors"
               >
                 <X className="w-4 h-4" />
@@ -1040,11 +1023,34 @@ export const LewUsersPage: React.FC = () => {
 
             <div className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="p-3 rounded-xl bg-[var(--panel-soft)] border border-[var(--line)]">
-                  <span className="text-[10px] text-[var(--muted)] block uppercase font-mono">Official Email</span>
-                  <p className="font-semibold text-[var(--text)] mt-1 font-mono text-xs truncate">
-                    {selectedUser.email}
-                  </p>
+                <div className="p-3 rounded-xl bg-[var(--panel-soft)] border border-[var(--line)] flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[10px] text-[var(--muted)] block uppercase font-mono">Official Email</span>
+                    <p className="font-semibold text-[var(--text)] mt-1 font-mono text-xs truncate">
+                      {revealedLewPii?.email ?? selectedUser.email}
+                    </p>
+                  </div>
+                  {isSuperAdmin && !revealedLewPii && (
+                    <button
+                      type="button"
+                      disabled={revealingLewPii}
+                      onClick={async () => {
+                        setRevealingLewPii(true);
+                        try {
+                          const data = await revealAdminPii('lew_user', selectedUser._id);
+                          setRevealedLewPii(data);
+                        } catch {
+                          setToast('Failed to reveal sensitive details.');
+                        } finally {
+                          setRevealingLewPii(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-500/10 px-2 py-1 text-[11px] font-semibold text-purple-400 hover:bg-purple-500/20 disabled:opacity-50 shrink-0"
+                    >
+                      <Eye className="w-3 h-3" />
+                      {revealingLewPii ? '…' : 'Reveal'}
+                    </button>
+                  )}
                 </div>
 
                 <div className="p-3 rounded-xl bg-[var(--panel-soft)] border border-[var(--line)]">
@@ -1054,6 +1060,15 @@ export const LewUsersPage: React.FC = () => {
                   </p>
                 </div>
               </div>
+
+              {(selectedUser.idProofNumber || revealedLewPii?.idProofNumber) && (
+                <div className="p-3 rounded-xl bg-[var(--panel-soft)] border border-[var(--line)]">
+                  <span className="text-[10px] text-[var(--muted)] block uppercase font-mono">ID Proof Number</span>
+                  <p className="font-semibold text-[var(--text)] mt-1 font-mono text-xs">
+                    {revealedLewPii?.idProofNumber ?? selectedUser.idProofNumber}
+                  </p>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="p-3 rounded-xl bg-[var(--panel-soft)] border border-[var(--line)]">
@@ -1089,23 +1104,21 @@ export const LewUsersPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedUser(null);
-                    setToast(`Permissions updated for ${selectedUser.name}`);
-                  }}
-                  className="px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--text)] font-semibold"
+                  disabled
+                  title="Not available yet"
+                  className="px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-semibold"
                 >
-                  Manage Permissions
+                  Not available yet
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setSelectedUser(null);
-                    setToast(`Reset password email sent to ${selectedUser.email}`);
+                    setRevealedLewPii(null);
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold"
+                  className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-[var(--text)] font-semibold"
                 >
-                  Reset Access
+                  Close
                 </button>
               </div>
             </div>

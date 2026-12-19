@@ -11,6 +11,8 @@ const EMPTY_COUNTS: SidebarCounts = {
   pendingVerifications: 0,
   openLewUsers: 0,
   openAlerts: 0,
+  openTickets: 0,
+  hasNewAuditLogs: false,
 };
 
 export const AdminLayout: React.FC = () => {

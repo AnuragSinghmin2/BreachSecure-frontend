@@ -640,11 +640,12 @@ export const DarkWebMonitoringPage: React.FC = () => {
               {/* Export */}
               <button
                 type="button"
-                onClick={() => showToast('Exporting dark web intelligence dossier...')}
-                className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-400 text-xs text-[var(--text)] inline-flex items-center gap-1.5 transition-colors"
+                disabled
+                title="Not available yet"
+                className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--muted-soft)] opacity-50 cursor-not-allowed inline-flex items-center gap-1.5"
               >
-                <Download className="w-3 h-3 text-[var(--muted)]" />
-                <span>Export</span>
+                <Download className="w-3 h-3" />
+                <span>Not available yet</span>
               </button>
             </div>
           </div>
@@ -817,10 +818,11 @@ export const DarkWebMonitoringPage: React.FC = () => {
               <h4 className="font-bold text-xs sm:text-sm text-[var(--text)]">Top Exposed Data Types</h4>
               <button
                 type="button"
-                onClick={() => showToast('Opening exposed assets breakdown')}
-                className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+                disabled
+                title="Not available yet"
+                className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -862,10 +864,11 @@ export const DarkWebMonitoringPage: React.FC = () => {
               <h4 className="font-bold text-xs sm:text-sm text-[var(--text)]">Top Keywords / Entities</h4>
               <button
                 type="button"
-                onClick={() => showToast('Opening monitored keywords')}
-                className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+                disabled
+                title="Not available yet"
+                className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -903,10 +906,11 @@ export const DarkWebMonitoringPage: React.FC = () => {
               <h4 className="font-bold text-xs sm:text-sm text-[var(--text)]">Monitored Sources</h4>
               <button
                 type="button"
-                onClick={() => showToast('Opening monitored scrapers index')}
-                className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+                disabled
+                title="Not available yet"
+                className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -948,10 +952,11 @@ export const DarkWebMonitoringPage: React.FC = () => {
               <h4 className="font-bold text-xs sm:text-sm text-[var(--text)]">Dark Web Alerts</h4>
               <button
                 type="button"
-                onClick={() => showToast('Opening dark web alerts queue')}
-                className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+                disabled
+                title="Not available yet"
+                className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -1052,14 +1057,12 @@ export const DarkWebMonitoringPage: React.FC = () => {
             <div className="flex items-center justify-between border-t border-[var(--line)] pt-3.5">
               <button
                 type="button"
-                onClick={() => {
-                  showToast('Initiating remediation workflow for exposed entity...');
-                  setSelectedMention(null);
-                }}
-                className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-xs inline-flex items-center gap-1.5 hover:brightness-110 shadow-sm transition-all"
+                disabled
+                title="Not available yet"
+                className="px-3.5 py-1.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-[var(--muted-soft)] font-bold text-xs inline-flex items-center gap-1.5 opacity-50 cursor-not-allowed"
               >
                 <ShieldAlert className="w-3.5 h-3.5" />
-                <span>Trigger Remediation</span>
+                <span>Not available yet</span>
               </button>
 
               <button

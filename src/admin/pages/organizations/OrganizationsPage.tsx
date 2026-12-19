@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Building2,
   CheckCircle2,
@@ -74,6 +75,7 @@ const RISK_CATEGORIES = [
 ];
 
 export const OrganizationsPage: React.FC = () => {
+  const navigate = useNavigate();
   const [tab, setTab] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [planFilter, setPlanFilter] = useState('all');
@@ -359,11 +361,12 @@ export const OrganizationsPage: React.FC = () => {
 
             <button
               type="button"
-              className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] hover:border-purple-400 flex items-center gap-1.5 transition-colors"
-              onClick={() => setToast('Exporting organizations report...')}
+              disabled
+              title="Not available yet"
+              className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Export</span>
+              <span className="hidden sm:inline">Not available yet</span>
             </button>
           </div>
         </div>
@@ -504,7 +507,6 @@ export const OrganizationsPage: React.FC = () => {
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedOrg(org);
-                            setToast(`Viewing ${org.name}`);
                           }}
                           className="px-2 py-1 rounded bg-[var(--panel-soft)] hover:bg-purple-600/10 text-purple-600 dark:text-purple-300 border border-[var(--line)] hover:border-purple-400 text-xs font-semibold inline-flex items-center gap-1 transition-all"
                         >
@@ -726,11 +728,11 @@ export const OrganizationsPage: React.FC = () => {
           <h3 className="text-xs font-bold text-[var(--text)] tracking-wide">Top Risk Categories</h3>
           <button
             type="button"
-            onClick={() => setToast('Generating Risk Telemetry Report...')}
-            className="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1"
+            disabled
+            title="Not available yet"
+            className="text-[11px] font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1"
           >
-            <span>View Report</span>
-            <ArrowUpRight className="w-3 h-3" />
+            <span>Not available yet</span>
           </button>
         </div>
 
@@ -793,11 +795,11 @@ export const OrganizationsPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Navigating to Documentation...')}
-            className="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1 mt-3"
+            disabled
+            title="Not available yet"
+            className="text-[11px] font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1 mt-3"
           >
-            <span>Learn More</span>
-            <ArrowUpRight className="w-3 h-3" />
+            <span>Not available yet</span>
           </button>
         </div>
 
@@ -814,11 +816,11 @@ export const OrganizationsPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Opening Bulk Actions modal...')}
-            className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 mt-3"
+            disabled
+            title="Not available yet"
+            className="text-[11px] font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1 mt-3"
           >
-            <span>Open</span>
-            <ArrowUpRight className="w-3 h-3" />
+            <span>Not available yet</span>
           </button>
         </div>
 
@@ -835,7 +837,7 @@ export const OrganizationsPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Opening Reports Center...')}
+            onClick={() => navigate('/admin/monitoring/reports')}
             className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 mt-3"
           >
             <span>Open</span>
@@ -856,11 +858,11 @@ export const OrganizationsPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Opening Benchmark Analysis...')}
-            className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 mt-3"
+            disabled
+            title="Not available yet"
+            className="text-[11px] font-bold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1 mt-3"
           >
-            <span>Open</span>
-            <ArrowUpRight className="w-3 h-3" />
+            <span>Not available yet</span>
           </button>
         </div>
 
@@ -877,7 +879,7 @@ export const OrganizationsPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Opening API Access Tokens...')}
+            onClick={() => navigate('/admin/api-access')}
             className="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1 mt-3"
           >
             <span>Open</span>

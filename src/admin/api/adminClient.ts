@@ -62,3 +62,17 @@ export async function fetchAdminList<T>(path: string, params?: Record<string, st
   const { data } = await adminClient.get<Paginated<T>>(path, { params });
   return data;
 }
+
+export type PiiRevealResource =
+  | 'user'
+  | 'audit_log'
+  | 'verification_request'
+  | 'lew_user'
+  | 'support_ticket'
+  | 'report'
+  | 'invitation';
+
+export async function revealAdminPii(resource: PiiRevealResource, id: string): Promise<Record<string, string>> {
+  const { data } = await adminClient.post<{ data: Record<string, string> }>('/pii/reveal', { resource, id });
+  return data.data;
+}

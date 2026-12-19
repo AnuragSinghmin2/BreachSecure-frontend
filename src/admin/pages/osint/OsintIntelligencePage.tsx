@@ -34,6 +34,8 @@ import {
 } from 'lucide-react';
 import { ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { adminClient } from '../../api/adminClient';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { useAuth } from '../../../context/AuthContext';
 
 // ─── Interfaces ───────────────────────────────────────────────────────────────
 
@@ -58,6 +60,8 @@ const EMPTY_CATEGORY_SUMMARY = {
 };
 
 export const OsintIntelligencePage: React.FC = () => {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'super_admin';
   const navigate = useNavigate();
   const [categories, setCategories] = useState<IOsintCategory[]>([]);
   const [catSummary, setCatSummary] = useState(EMPTY_CATEGORY_SUMMARY);
@@ -67,6 +71,7 @@ export const OsintIntelligencePage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<string>('10');
+  const [confirmDeleteCat, setConfirmDeleteCat] = useState<IOsintCategory | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   // Modals state
@@ -248,25 +253,24 @@ export const OsintIntelligencePage: React.FC = () => {
       {/* ─── 1. TOP SUB-NAV TABS ────────────────────────────────────────────── */}
       <div className="flex items-center gap-6 border-b border-[var(--line)] pb-2 overflow-x-auto text-xs font-semibold">
         {[
-          { key: 'categories', label: 'Categories' },
-          { key: 'tools', label: 'Tools' },
-          { key: 'sources', label: 'Data Sources' },
-          { key: 'feeds', label: 'Threat Feeds' },
-          { key: 'settings', label: 'Dashboard Settings' },
+          { key: 'categories', label: 'Categories', disabled: false },
+          { key: 'tools', label: 'Tools (Not available yet)', disabled: true },
+          { key: 'sources', label: 'Data Sources (Not available yet)', disabled: true },
+          { key: 'feeds', label: 'Threat Feeds (Not available yet)', disabled: true },
+          { key: 'settings', label: 'Dashboard Settings (Not available yet)', disabled: true },
         ].map((tab) => {
           const isActive = activeTab === tab.key;
           return (
             <button
               key={tab.key}
               type="button"
-              onClick={() => {
-                setActiveTab(tab.key as any);
-                if (tab.key !== 'categories') {
-                  setToast(`Navigating to OSINT ${tab.label} section...`);
-                }
-              }}
+              disabled={tab.disabled}
+              title={tab.disabled ? 'Not available yet' : undefined}
+              onClick={() => setActiveTab(tab.key as any)}
               className={`pb-1.5 transition-colors relative whitespace-nowrap ${
-                isActive
+                tab.disabled
+                  ? 'text-[var(--muted-soft)] opacity-50 cursor-not-allowed'
+                  : isActive
                   ? 'text-purple-600 dark:text-purple-400 font-bold'
                   : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
@@ -361,11 +365,15 @@ export const OsintIntelligencePage: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => setToast('Filters active on whole table width')}
+              onClick={() => {
+                setSearchQuery('');
+                setStatusFilter('all');
+              }}
+              title="Reset Filters"
               className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-400 text-xs text-[var(--text)] inline-flex items-center gap-1.5 transition-colors"
             >
               <SlidersHorizontal className="w-3 h-3 text-[var(--muted)]" />
-              <span>Filters</span>
+              <span>Reset</span>
             </button>
           </div>
         </div>
@@ -472,14 +480,16 @@ export const OsintIntelligencePage: React.FC = () => {
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
-                        <button
-                          type="button"
-                          title="Delete Category"
-                          onClick={() => handleDeleteCategory(item)}
-                          className="p-1 rounded bg-[var(--panel-soft)] hover:bg-rose-500/10 text-[var(--muted)] hover:text-rose-500 border border-[var(--line)] transition-all"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {isSuperAdmin && (
+                          <button
+                            type="button"
+                            title="Delete Category"
+                            onClick={() => setConfirmDeleteCat(item)}
+                            className="p-1 rounded bg-[var(--panel-soft)] hover:bg-rose-500/10 text-[var(--muted)] hover:text-rose-500 border border-[var(--line)] transition-all"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -629,17 +639,17 @@ export const OsintIntelligencePage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => setToast('Drag & drop reordering mode activated')}
-                className="w-full p-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-400 text-left text-xs flex items-center justify-between group transition-colors"
+                disabled
+                title="Not available yet"
+                className="w-full p-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-left text-xs flex items-center justify-between opacity-50 cursor-not-allowed"
               >
                 <div className="flex items-center gap-2">
-                  <Move className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+                  <Move className="w-3.5 h-3.5 text-[var(--muted-soft)]" />
                   <div>
-                    <span className="font-semibold text-[var(--text)] block">Reorder Categories</span>
-                    <span className="text-[10px] text-[var(--muted)] block">Drag & drop to reorder</span>
+                    <span className="font-semibold text-[var(--muted-soft)] block">Reorder Categories</span>
+                    <span className="text-[10px] text-[var(--muted)] block">Not available yet</span>
                   </div>
                 </div>
-                <ArrowUpRight className="w-3 h-3 text-[var(--muted)] group-hover:text-purple-500 transition-colors" />
               </button>
             </div>
           </div>
@@ -675,10 +685,11 @@ export const OsintIntelligencePage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setToast('Opening OSINT documentation in knowledge base...')}
-            className="w-full py-1.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-400 text-xs font-semibold text-[var(--text)] text-center transition-colors"
+            disabled
+            title="Not available yet"
+            className="w-full py-1.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed text-center"
           >
-            View Documentation
+            Not available yet
           </button>
         </div>
 
@@ -696,10 +707,11 @@ export const OsintIntelligencePage: React.FC = () => {
           <div className="space-y-2 pt-2">
             <button
               type="button"
-              onClick={() => setToast('Opening interactive OSINT Help Guide...')}
-              className="w-full py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 text-white font-bold text-xs shadow-sm text-center transition-all"
+              disabled
+              title="Not available yet"
+              className="w-full py-1.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-[var(--muted-soft)] font-bold text-xs opacity-50 cursor-not-allowed text-center"
             >
-              View Help Guide
+              Not available yet
             </button>
           </div>
         </div>
@@ -819,6 +831,22 @@ export const OsintIntelligencePage: React.FC = () => {
             </form>
           </div>
         </div>
+      )}
+
+      {confirmDeleteCat && (
+        <ConfirmDialog
+          open
+          title="Delete OSINT Category"
+          message={`Permanently delete the "${confirmDeleteCat.name}" OSINT category?`}
+          confirmLabel="Delete"
+          danger
+          onConfirm={async () => {
+            const target = confirmDeleteCat;
+            setConfirmDeleteCat(null);
+            await handleDeleteCategory(target);
+          }}
+          onCancel={() => setConfirmDeleteCat(null)}
+        />
       )}
 
       {/* ─── TOAST NOTIFICATION ──────────────────────────────────────────────── */}

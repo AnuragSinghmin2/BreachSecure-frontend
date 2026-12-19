@@ -26,6 +26,7 @@ import {
   Share2,
   Trash2,
   Sparkles,
+  Eye,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -39,7 +40,8 @@ import {
   Cell,
   CartesianGrid,
 } from 'recharts';
-import { adminClient } from '../../api/adminClient';
+import { adminClient, revealAdminPii } from '../../api/adminClient';
+import { useAuth } from '../../../context/AuthContext';
 
 // ─── Interfaces ───────────────────────────────────────────────────────────────
 
@@ -138,6 +140,8 @@ const CustomReportsTooltip: React.FC<CustomTooltipProps> = ({ active, payload, l
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export const ReportsPage: React.FC = () => {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'super_admin';
   const navigate = useNavigate();
   const [loading, setLoading] = useState<boolean>(true);
   const [timeRange, setTimeRange] = useState<string>('30d');
@@ -163,6 +167,8 @@ export const ReportsPage: React.FC = () => {
 
   // Modal & Toast
   const [selectedReport, setSelectedReport] = useState<IRecentReport | null>(null);
+  const [revealedReportEmail, setRevealedReportEmail] = useState<string | null>(null);
+  const [revealingEmail, setRevealingEmail] = useState<boolean>(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -654,11 +660,12 @@ export const ReportsPage: React.FC = () => {
               {/* Export */}
               <button
                 type="button"
-                onClick={() => showToast('Generating comprehensive audit report export...')}
-                className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-400 text-xs text-[var(--text)] inline-flex items-center gap-1.5 transition-colors"
+                disabled
+                title="Not available yet"
+                className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--muted-soft)] opacity-50 cursor-not-allowed inline-flex items-center gap-1.5"
               >
-                <Download className="w-3 h-3 text-[var(--muted)]" />
-                <span>Export</span>
+                <Download className="w-3 h-3" />
+                <span>Not available yet</span>
               </button>
             </div>
           </div>
@@ -835,10 +842,11 @@ export const ReportsPage: React.FC = () => {
               <h4 className="font-bold text-xs sm:text-sm text-[var(--text)]">Scheduled Reports</h4>
               <button
                 type="button"
-                onClick={() => showToast('Opening scheduled reports manager')}
-                className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+                disabled
+                title="Not available yet"
+                className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -881,10 +889,11 @@ export const ReportsPage: React.FC = () => {
             <span className="text-[10px] text-[var(--muted)]">Automated dispatch via SMTP / Webhook</span>
             <button
               type="button"
-              onClick={() => showToast('Creating new recurring report schedule')}
-              className="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:text-purple-500"
+              disabled
+              title="Not available yet"
+              className="text-xs font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed"
             >
-              + New Schedule
+              Not available yet
             </button>
           </div>
         </div>
@@ -899,10 +908,11 @@ export const ReportsPage: React.FC = () => {
               <h4 className="font-bold text-xs sm:text-sm text-[var(--text)]">Top Report Generators</h4>
               <button
                 type="button"
-                onClick={() => showToast('Opening report generator user matrix')}
-                className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+                disabled
+                title="Not available yet"
+                className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -947,10 +957,11 @@ export const ReportsPage: React.FC = () => {
               <h4 className="font-bold text-xs sm:text-sm text-[var(--text)]">Reports by Organization</h4>
               <button
                 type="button"
-                onClick={() => showToast('Opening organization reports breakdown')}
-                className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+                disabled
+                title="Not available yet"
+                className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -995,10 +1006,11 @@ export const ReportsPage: React.FC = () => {
               <h4 className="font-bold text-xs sm:text-sm text-[var(--text)]">Report Storage</h4>
               <button
                 type="button"
-                onClick={() => showToast('Opening report storage allocation')}
-                className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+                disabled
+                title="Not available yet"
+                className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
               >
-                Manage Storage
+                Not available yet
               </button>
             </div>
 
@@ -1067,14 +1079,40 @@ export const ReportsPage: React.FC = () => {
                 <div className="w-8 h-8 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] flex items-center justify-center shrink-0">
                   {renderTypeIcon(selectedReport.type)}
                 </div>
-                <div>
+                <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="font-bold text-base text-[var(--text)]">{selectedReport.name}</h3>
-                  <p className="text-xs text-[var(--muted)]">{selectedReport.subtitle}</p>
+                  <p className="text-xs text-[var(--muted)] font-mono">
+                    {revealedReportEmail ?? selectedReport.subtitle}
+                  </p>
+                  {isSuperAdmin && !revealedReportEmail && selectedReport.subtitle.includes('@') && (
+                    <button
+                      type="button"
+                      disabled={revealingEmail}
+                      onClick={async () => {
+                        setRevealingEmail(true);
+                        try {
+                          const data = await revealAdminPii('report', selectedReport.id);
+                          setRevealedReportEmail(data.email || selectedReport.subtitle);
+                        } catch {
+                          showToast('Failed to reveal owner email');
+                        } finally {
+                          setRevealingEmail(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 rounded border border-purple-500/40 bg-purple-500/10 px-2 py-0.5 text-[10px] font-semibold text-purple-400 hover:bg-purple-500/20 disabled:opacity-50"
+                    >
+                      <Eye className="w-3 h-3" />
+                      {revealingEmail ? '…' : 'Reveal'}
+                    </button>
+                  )}
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedReport(null)}
+                onClick={() => {
+                  setSelectedReport(null);
+                  setRevealedReportEmail(null);
+                }}
                 className="w-7 h-7 rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] flex items-center justify-center transition-colors"
               >
                 <X className="w-4 h-4" />
@@ -1114,31 +1152,30 @@ export const ReportsPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    showToast(`Downloading ${selectedReport.name} (${selectedReport.format})...`);
-                    setSelectedReport(null);
-                  }}
-                  className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-xs inline-flex items-center gap-1.5 hover:brightness-110 shadow-sm transition-all"
+                  disabled
+                  title="Not available yet"
+                  className="px-3.5 py-1.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-[var(--muted-soft)] font-bold text-xs inline-flex items-center gap-1.5 opacity-50 cursor-not-allowed"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Download File</span>
+                  <span>Not available yet</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    showToast(`Shareable link copied to clipboard`);
-                    setSelectedReport(null);
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] hover:text-purple-500 inline-flex items-center gap-1.5 transition-colors"
+                  disabled
+                  title="Not available yet"
+                  className="px-3 py-1.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--muted-soft)] opacity-50 cursor-not-allowed inline-flex items-center gap-1.5"
                 >
                   <Share2 className="w-3 h-3" />
-                  <span>Share</span>
+                  <span>Not available yet</span>
                 </button>
               </div>
 
               <button
                 type="button"
-                onClick={() => setSelectedReport(null)}
+                onClick={() => {
+                  setSelectedReport(null);
+                  setRevealedReportEmail(null);
+                }}
                 className="px-4 py-1.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] hover:bg-[var(--line)] transition-colors"
               >
                 Close

@@ -52,7 +52,7 @@ export interface IIntegrationItem {
   badgeColor: string;
   category: string;
   type: string;
-  status: 'healthy' | 'degraded' | 'failed';
+  status: 'active' | 'failing' | 'disabled';
   lastSync: string;
   dataIngested: string;
 }
@@ -91,8 +91,8 @@ const EMPTY_KPIS: IIntegrationsKPIs = {
   activeIntegrations: { value: 0, change: '0.0%', period: 'Enabled' },
   dataSources: { value: 0, change: 'Webhook, Slack, Email', period: 'Channel types' },
   eventsIngested: { value: '0', change: '0 attempts', period: 'Last 30d' },
-  failedIntegrations: { value: 0, change: '0 degraded', period: 'Last 30d' },
-  lastSyncStatus: { value: 'Healthy', note: 'No deliveries recorded yet' },
+  failedIntegrations: { value: 0, change: '0 failing', period: 'Last 30d' },
+  lastSyncStatus: { value: 'Active', note: 'No deliveries recorded yet' },
 };
 
 // Custom Line Tooltip
@@ -208,22 +208,23 @@ export const IntegrationsPage: React.FC = () => {
   // Status Pill
   const renderStatusBadge = (status: IIntegrationItem['status']) => {
     switch (status) {
-      case 'healthy':
+      case 'active':
         return (
           <span className="px-2.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
-            Healthy
+            Active
           </span>
         );
-      case 'degraded':
+      case 'failing':
         return (
           <span className="px-2.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-500 border border-amber-500/30">
-            Degraded
+            Failing
           </span>
         );
-      case 'failed':
+      case 'disabled':
+      default:
         return (
-          <span className="px-2.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-500 border border-rose-500/30">
-            Failed
+          <span className="px-2.5 py-0.5 rounded text-[10px] font-semibold bg-zinc-500/15 text-[var(--muted)] border border-[var(--line)]">
+            Disabled
           </span>
         );
     }
@@ -430,10 +431,11 @@ export const IntegrationsPage: React.FC = () => {
             <h3 className="font-bold text-xs sm:text-sm text-[var(--text)]">Integrations by Category</h3>
             <button
               type="button"
-              onClick={() => showToast('Viewing category matrix')}
-              className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+              disabled
+              title="Not available yet"
+              className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
             >
-              View All
+              Not available yet
             </button>
           </div>
 
@@ -486,10 +488,11 @@ export const IntegrationsPage: React.FC = () => {
             <h3 className="font-bold text-xs sm:text-sm text-[var(--text)]">Integration Health</h3>
             <button
               type="button"
-              onClick={() => showToast('Viewing integration health metrics')}
-              className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+              disabled
+              title="Not available yet"
+              className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
             >
-              View All
+              Not available yet
             </button>
           </div>
 
@@ -564,9 +567,9 @@ export const IntegrationsPage: React.FC = () => {
                 className="h-8 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] px-2 focus:outline-none focus:border-purple-400"
               >
                 <option value="all">All Status</option>
-                <option value="healthy">Healthy</option>
-                <option value="degraded">Degraded</option>
-                <option value="failed">Failed</option>
+                <option value="active">Active</option>
+                <option value="failing">Failing</option>
+                <option value="disabled">Disabled</option>
               </select>
 
               {/* Category Filter */}
@@ -576,14 +579,9 @@ export const IntegrationsPage: React.FC = () => {
                 className="h-8 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] px-2 focus:outline-none focus:border-purple-400"
               >
                 <option value="all">All Categories</option>
-                <option value="SIEM">SIEM</option>
+                <option value="Webhook Alerts">Webhook Alerts</option>
                 <option value="Communication">Communication</option>
-                <option value="Endpoint Security">Endpoint Security</option>
-                <option value="Threat Intelligence">Threat Intelligence</option>
-                <option value="Cloud">Cloud</option>
-                <option value="Identity & Access">Identity & Access</option>
-                <option value="Analytics & SIEM">Analytics & SIEM</option>
-                <option value="Network Security">Network Security</option>
+                <option value="Email Alerts">Email Alerts</option>
               </select>
 
               {/* Connection Types Filter */}
@@ -593,20 +591,20 @@ export const IntegrationsPage: React.FC = () => {
                 className="h-8 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--text)] px-2 focus:outline-none focus:border-purple-400"
               >
                 <option value="all">All Connection Types</option>
-                <option value="Native">Native</option>
-                <option value="Webhook">Webhook</option>
-                <option value="API">API</option>
-                <option value="SAML">SAML</option>
+                <option value="WEBHOOK">Webhook</option>
+                <option value="SLACK">Slack</option>
+                <option value="EMAIL">Email</option>
               </select>
 
               {/* Export */}
               <button
                 type="button"
-                onClick={() => showToast('Exporting integrations registry data...')}
-                className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-400 text-xs text-[var(--text)] inline-flex items-center gap-1.5 transition-colors"
+                disabled
+                title="Not available yet"
+                className="h-8 px-2.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-xs text-[var(--muted-soft)] opacity-50 cursor-not-allowed inline-flex items-center gap-1.5"
               >
-                <Download className="w-3 h-3 text-[var(--muted)]" />
-                <span>Export</span>
+                <Download className="w-3 h-3" />
+                <span>Not available yet</span>
               </button>
             </div>
           </div>
@@ -673,13 +671,12 @@ export const IntegrationsPage: React.FC = () => {
                       <td className="py-2.5 px-3 whitespace-nowrap font-mono text-[11px] text-[var(--muted)]">
                         <div className="flex items-center gap-1.5">
                           <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              item.status === 'healthy'
+                            className={`w-1.5 h-1.5 rounded-full ${item.status === 'active'
                                 ? 'bg-emerald-500'
-                                : item.status === 'degraded'
-                                ? 'bg-amber-500'
-                                : 'bg-rose-500'
-                            }`}
+                                : item.status === 'disabled'
+                                  ? 'bg-slate-400'
+                                  : 'bg-rose-500'
+                              }`}
                           />
                           <span>{item.lastSync}</span>
                         </div>
@@ -791,10 +788,11 @@ export const IntegrationsPage: React.FC = () => {
               <h4 className="font-bold text-xs sm:text-sm text-[var(--text)]">Recent Integration Activity</h4>
               <button
                 type="button"
-                onClick={() => showToast('Viewing integration activity audit')}
-                className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+                disabled
+                title="Not available yet"
+                className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -825,10 +823,11 @@ export const IntegrationsPage: React.FC = () => {
               <h4 className="font-bold text-xs sm:text-sm text-[var(--text)]">Top Data Sources</h4>
               <button
                 type="button"
-                onClick={() => showToast('Opening all data sources')}
-                className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 font-medium"
+                disabled
+                title="Not available yet"
+                className="text-[11px] text-[var(--muted-soft)] opacity-50 cursor-not-allowed font-medium"
               >
-                View All
+                Not available yet
               </button>
             </div>
 
@@ -868,40 +867,44 @@ export const IntegrationsPage: React.FC = () => {
         <h4 className="font-bold text-xs text-[var(--muted)] uppercase tracking-wider">Quick Actions</h4>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {/* Action 1: Add Integration */}
-          <div
-            onClick={() => showToast('Opening Integration Setup Catalog')}
-            className="bg-[var(--panel)] border border-[var(--line)] hover:border-purple-500/50 rounded-xl p-3 shadow-sm dark:shadow-lg cursor-pointer group transition-all"
+          <button
+            type="button"
+            disabled
+            title="Not available yet"
+            className="bg-[var(--panel)] border border-[var(--line)] rounded-xl p-3 shadow-sm opacity-50 cursor-not-allowed text-left"
           >
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <div className="w-7 h-7 rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center shrink-0">
                 <Plus className="w-4 h-4" />
               </div>
               <div>
-                <span className="font-bold text-xs text-[var(--text)] block group-hover:text-purple-400 transition-colors">
+                <span className="font-bold text-xs text-[var(--text)] block">
                   Add Integration
                 </span>
-                <span className="text-[10px] text-[var(--muted)] block">Connect a new tool or service</span>
+                <span className="text-[10px] text-[var(--muted)] block">Not available yet</span>
               </div>
             </div>
-          </div>
+          </button>
 
           {/* Action 2: Manage Webhooks */}
-          <div
-            onClick={() => showToast('Opening Webhook Configuration')}
-            className="bg-[var(--panel)] border border-[var(--line)] hover:border-blue-500/50 rounded-xl p-3 shadow-sm dark:shadow-lg cursor-pointer group transition-all"
+          <button
+            type="button"
+            disabled
+            title="Not available yet"
+            className="bg-[var(--panel)] border border-[var(--line)] rounded-xl p-3 shadow-sm opacity-50 cursor-not-allowed text-left"
           >
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center shrink-0">
                 <LinkIcon className="w-4 h-4" />
               </div>
               <div>
-                <span className="font-bold text-xs text-[var(--text)] block group-hover:text-blue-400 transition-colors">
+                <span className="font-bold text-xs text-[var(--text)] block">
                   Manage Webhooks
                 </span>
-                <span className="text-[10px] text-[var(--muted)] block">Configure webhook endpoints</span>
+                <span className="text-[10px] text-[var(--muted)] block">Not available yet</span>
               </div>
             </div>
-          </div>
+          </button>
 
           {/* Action 3: API Keys */}
           <div
@@ -922,22 +925,24 @@ export const IntegrationsPage: React.FC = () => {
           </div>
 
           {/* Action 4: Data Mapping */}
-          <div
-            onClick={() => showToast('Opening Schema & Data Mapping tool')}
-            className="bg-[var(--panel)] border border-[var(--line)] hover:border-cyan-500/50 rounded-xl p-3 shadow-sm dark:shadow-lg cursor-pointer group transition-all"
+          <button
+            type="button"
+            disabled
+            title="Not available yet"
+            className="bg-[var(--panel)] border border-[var(--line)] rounded-xl p-3 shadow-sm opacity-50 cursor-not-allowed text-left"
           >
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <div className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center justify-center shrink-0">
                 <LayoutGrid className="w-4 h-4" />
               </div>
               <div>
-                <span className="font-bold text-xs text-[var(--text)] block group-hover:text-cyan-400 transition-colors">
+                <span className="font-bold text-xs text-[var(--text)] block">
                   Data Mapping
                 </span>
-                <span className="text-[10px] text-[var(--muted)] block">Map fields & normalize data</span>
+                <span className="text-[10px] text-[var(--muted)] block">Not available yet</span>
               </div>
             </div>
-          </div>
+          </button>
 
           {/* Action 5: Integration Logs */}
           <div
@@ -1019,14 +1024,12 @@ export const IntegrationsPage: React.FC = () => {
             <div className="flex items-center justify-between border-t border-[var(--line)] pt-3.5">
               <button
                 type="button"
-                onClick={() => {
-                  showToast(`Triggering manual sync for ${selectedIntegration.name}...`);
-                  setSelectedIntegration(null);
-                }}
-                className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-xs inline-flex items-center gap-1.5 hover:brightness-110 shadow-sm transition-all"
+                disabled
+                title="Not available yet"
+                className="px-3.5 py-1.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-[var(--muted-soft)] font-bold text-xs inline-flex items-center gap-1.5 opacity-50 cursor-not-allowed"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Sync Now</span>
+                <span>Not available yet</span>
               </button>
 
               <button

@@ -32,7 +32,9 @@ import {
   Pie,
   Cell,
 } from 'recharts';
-import { adminClient } from '../../api/adminClient';
+import { adminClient, revealAdminPii } from '../../api/adminClient';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { useAuth } from '../../../context/AuthContext';
 
 // ─── Interfaces ───────────────────────────────────────────────────────────────
 
@@ -42,6 +44,7 @@ export interface ISupportTicket {
   subject: string;
   organization: string;
   requester: string;
+  requesterEmail?: string;
   priority: 'High' | 'Medium' | 'Low';
   status: 'Open' | 'Pending' | 'In Progress' | 'Resolved';
   sla: 'In Progress' | 'SLA Breached' | 'Met';
@@ -80,6 +83,8 @@ const EMPTY_SLA = {
 };
 
 export const SupportTicketsPage: React.FC = () => {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'super_admin';
   const [kpis, setKpis] = useState(EMPTY_KPIS);
   const [tickets, setTickets] = useState<ISupportTicket[]>([]);
   const [statusDist, setStatusDist] = useState<Array<{ name: string; value: number; percentage: string; color: string }>>([]);
@@ -106,6 +111,12 @@ export const SupportTicketsPage: React.FC = () => {
   const [newRequester, setNewRequester] = useState('');
   const [newPriority, setNewPriority] = useState<'High' | 'Medium' | 'Low'>('Medium');
   const [newCategory, setNewCategory] = useState('Account & Access');
+  const [revealedEmail, setRevealedEmail] = useState<string | null>(null);
+  const [revealingEmail, setRevealingEmail] = useState(false);
+  const [confirmTicketAction, setConfirmTicketAction] = useState<{
+    type: 'resolve' | 'delete';
+    ticket: ISupportTicket;
+  } | null>(null);
 
   // Fetch summary from backend
   const fetchSummary = useCallback(async () => {
@@ -347,11 +358,12 @@ export const SupportTicketsPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setToast('Exporting support tickets CSV')}
-            className="h-8 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] hover:bg-[var(--line)] text-xs font-semibold text-[var(--text)] flex items-center gap-1.5 transition-colors"
+            disabled
+            title="Not available yet"
+            className="h-8 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] text-xs font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-1.5"
           >
-            <span>Export</span>
-            <Download className="w-3.5 h-3.5 text-[var(--muted)]" />
+            <span>Not available yet</span>
+            <Download className="w-3.5 h-3.5" />
           </button>
         </div>
 
@@ -455,11 +467,17 @@ export const SupportTicketsPage: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => setToast('Opening custom advanced ticket filters')}
+              onClick={() => {
+                setSearchQuery('');
+                setStatusFilter('all');
+                setPriorityFilter('all');
+                setCategoryFilter('all');
+                setOrgFilter('all');
+              }}
               className="h-8 px-2.5 rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] text-xs text-[var(--muted)] hover:text-[var(--text)] flex items-center gap-1 transition-colors"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>More Filters</span>
+              <span>Reset</span>
             </button>
           </div>
         </div>
@@ -567,7 +585,11 @@ export const SupportTicketsPage: React.FC = () => {
                   <td className="py-3 px-2 text-right" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
-                      onClick={() => setToast(`Ticket ${t.ticketId} options`)}
+                      title="Inspect Ticket"
+                      onClick={() => {
+                        setRevealedEmail(null);
+                        setSelectedTicket(t);
+                      }}
                       className="p-1 rounded bg-[var(--panel-soft)] text-[var(--muted)] hover:text-[var(--text)] border border-[var(--line)]"
                     >
                       <MoreHorizontal className="w-3.5 h-3.5" />
@@ -713,10 +735,11 @@ export const SupportTicketsPage: React.FC = () => {
             <h3 className="text-sm font-bold text-[var(--text)]">Top Ticket Categories</h3>
             <button
               type="button"
-              onClick={() => setToast('Viewing all categories')}
-              className="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:underline"
+              disabled
+              title="Not available yet"
+              className="text-xs font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed"
             >
-              View All
+              Not available yet
             </button>
           </div>
 
@@ -745,10 +768,11 @@ export const SupportTicketsPage: React.FC = () => {
               <h3 className="text-sm font-bold text-[var(--text)]">SLA Overview</h3>
               <button
                 type="button"
-                onClick={() => setToast('Viewing detailed SLA reports')}
-                className="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:underline"
+                disabled
+                title="Not available yet"
+                className="text-xs font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed"
               >
-                View Details
+                Not available yet
               </button>
             </div>
 
@@ -803,7 +827,13 @@ export const SupportTicketsPage: React.FC = () => {
               {unassigned.map((item) => (
                 <div
                   key={item.id}
-                  onClick={() => setToast(`Assigning ticket ${item.ticketId}`)}
+                  onClick={() => {
+                    const match = tickets.find((tk) => tk.id === item.id);
+                    if (match) {
+                      setRevealedEmail(null);
+                      setSelectedTicket(match);
+                    }
+                  }}
                   className="py-2.5 flex items-center justify-between gap-3 hover:bg-[var(--panel-soft)]/50 px-1 rounded transition-colors cursor-pointer"
                 >
                   <div className="space-y-0.5">
@@ -954,29 +984,32 @@ export const SupportTicketsPage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => setToast('Opening SLA Rules & Escalation Policies')}
-                className="w-full py-2.5 px-3 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-500/50 hover:bg-purple-500/10 text-left font-semibold text-[var(--text)] flex items-center gap-2 transition-all"
+                disabled
+                title="Not available yet"
+                className="w-full py-2.5 px-3 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-left font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-2"
               >
-                <Clock className="w-4 h-4 text-purple-400" />
-                <span>SLA Rules & Policies</span>
+                <Clock className="w-4 h-4" />
+                <span>Not available yet</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setToast('Managing Ticket Routing Categories')}
-                className="w-full py-2.5 px-3 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-500/50 hover:bg-purple-500/10 text-left font-semibold text-[var(--text)] flex items-center gap-2 transition-all"
+                disabled
+                title="Not available yet"
+                className="w-full py-2.5 px-3 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-left font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-2"
               >
-                <FolderOpen className="w-4 h-4 text-purple-400" />
-                <span>Ticket Categories</span>
+                <FolderOpen className="w-4 h-4" />
+                <span>Not available yet</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setToast('Opening Support Gateway Settings')}
-                className="w-full py-2.5 px-3 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] hover:border-purple-500/50 hover:bg-purple-500/10 text-left font-semibold text-[var(--text)] flex items-center gap-2 transition-all"
+                disabled
+                title="Not available yet"
+                className="w-full py-2.5 px-3 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-left font-semibold text-[var(--muted-soft)] opacity-50 cursor-not-allowed flex items-center gap-2"
               >
-                <Settings className="w-4 h-4 text-purple-400" />
-                <span>Support Settings</span>
+                <Settings className="w-4 h-4" />
+                <span>Not available yet</span>
               </button>
             </div>
           </div>
@@ -1121,6 +1154,36 @@ export const SupportTicketsPage: React.FC = () => {
                   <span className="text-[10px] text-[var(--muted-soft)] block">Requester</span>
                   <span className="font-medium text-[var(--text)]">{selectedTicket.requester}</span>
                 </div>
+                {selectedTicket.requesterEmail && (
+                  <div className="col-span-2 flex items-center justify-between gap-2 pt-1 border-t border-[var(--line)]">
+                    <div>
+                      <span className="text-[10px] text-[var(--muted-soft)] block">Requester Email</span>
+                      <span className="font-mono text-[var(--text)]">
+                        {revealedEmail ?? selectedTicket.requesterEmail}
+                      </span>
+                    </div>
+                    {isSuperAdmin && !revealedEmail && (
+                      <button
+                        type="button"
+                        disabled={revealingEmail}
+                        onClick={async () => {
+                          setRevealingEmail(true);
+                          try {
+                            const data = await revealAdminPii('support_ticket', selectedTicket.id);
+                            setRevealedEmail(data.requesterEmail || selectedTicket.requesterEmail || '');
+                          } catch {
+                            setToast('Failed to reveal requester email');
+                          } finally {
+                            setRevealingEmail(false);
+                          }
+                        }}
+                        className="rounded-lg border border-purple-500/40 bg-purple-500/10 px-2.5 py-1 text-[11px] font-semibold text-purple-400 hover:bg-purple-500/20 disabled:opacity-50"
+                      >
+                        {revealingEmail ? 'Revealing…' : 'Reveal'}
+                      </button>
+                    )}
+                  </div>
+                )}
                 <div>
                   <span className="text-[10px] text-[var(--muted-soft)] block">Priority</span>
                   <span className="font-semibold text-rose-400">{selectedTicket.priority}</span>
@@ -1145,24 +1208,29 @@ export const SupportTicketsPage: React.FC = () => {
                 {selectedTicket.status !== 'Resolved' && (
                   <button
                     type="button"
-                    onClick={() => handleUpdateTicketStatus(selectedTicket, 'Resolved')}
+                    onClick={() => setConfirmTicketAction({ type: 'resolve', ticket: selectedTicket })}
                     className="px-3 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-600/30 font-semibold"
                   >
                     Resolve Ticket
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => handleDeleteTicket(selectedTicket)}
-                  className="px-3 py-1.5 rounded-lg bg-rose-600/15 text-rose-400 border border-rose-500/30 hover:bg-rose-600/25 font-semibold"
-                >
-                  Delete
-                </button>
+                {isSuperAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmTicketAction({ type: 'delete', ticket: selectedTicket })}
+                    className="px-3 py-1.5 rounded-lg bg-rose-600/15 text-rose-400 border border-rose-500/30 hover:bg-rose-600/25 font-semibold"
+                  >
+                    Delete
+                  </button>
+                )}
               </div>
 
               <button
                 type="button"
-                onClick={() => setSelectedTicket(null)}
+                onClick={() => {
+                  setSelectedTicket(null);
+                  setRevealedEmail(null);
+                }}
                 className="px-4 py-1.5 rounded-lg bg-[var(--panel-soft)] border border-[var(--line)] text-[var(--text)] hover:bg-[var(--line)] font-medium"
               >
                 Close
@@ -1170,6 +1238,30 @@ export const SupportTicketsPage: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {confirmTicketAction && (
+        <ConfirmDialog
+          open
+          title={confirmTicketAction.type === 'delete' ? 'Delete Support Ticket' : 'Resolve Support Ticket'}
+          message={
+            confirmTicketAction.type === 'delete'
+              ? `Permanently delete support ticket ${confirmTicketAction.ticket.ticketId} ("${confirmTicketAction.ticket.subject}")?`
+              : `Mark support ticket ${confirmTicketAction.ticket.ticketId} as Resolved?`
+          }
+          confirmLabel={confirmTicketAction.type === 'delete' ? 'Delete Ticket' : 'Resolve Ticket'}
+          danger={confirmTicketAction.type === 'delete'}
+          onConfirm={async () => {
+            const target = confirmTicketAction;
+            setConfirmTicketAction(null);
+            if (target.type === 'delete') {
+              await handleDeleteTicket(target.ticket);
+            } else {
+              await handleUpdateTicketStatus(target.ticket, 'Resolved');
+            }
+          }}
+          onCancel={() => setConfirmTicketAction(null)}
+        />
       )}
 
       {/* ─── TOAST NOTIFICATION ──────────────────────────────────────────────── */}
