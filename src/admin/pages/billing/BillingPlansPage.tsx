@@ -1133,24 +1133,3 @@ export const BillingPlansPage: React.FC = () => {
     </div>
   );
 };
-          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-          <span className="font-medium">{toast}</span>
-        </div >
-      )}
-    </div >
-  );
-};
-          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-          <span className="font-medium">{toast}</span>
-        </div >
-      )}
-    </div >
-  );
-};
-          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-          <span className="font-medium">{toast}</span>
-        </div >
-      )}
-    </div >
-  );
-};
